@@ -1,0 +1,1760 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#07070F"><title>Remote</title><style>
+:root{--bg:#07070F;--s1:#0B0B18;--s2:#0F0F20;--acc:#00C4A8;--ice:#60A5FA;--a2:#1840B8;--coral:#e0607a;--t1:rgba(235,235,250,.92);--t2:rgba(220,220,240,.55);--t3:rgba(220,220,240,.32);--rule:rgba(255,255,255,.07);
+--sans:"Space Grotesk",ui-sans-serif,-apple-system,"Helvetica Neue",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t1);font-family:var(--sans);overflow:hidden;overscroll-behavior:none;touch-action:none}
+body{background:radial-gradient(1200px 800px at 0% 0%,#10102a 0%,var(--bg) 60%)}
+#app{display:grid;grid-template-rows:44px auto minmax(0,1fr) auto;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--s1);border-bottom:1px solid var(--rule);min-width:0}
+#title{font-weight:700;letter-spacing:.3em;font-size:13px;white-space:nowrap}
+#sub{font-family:var(--mono);font-size:11px;color:var(--acc);letter-spacing:.06em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#layoutPill{font:500 8.5px var(--sans);letter-spacing:.22em;color:var(--t2);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:4px 9px;white-space:nowrap;flex:none;cursor:pointer;max-width:45vw;overflow:hidden;text-overflow:ellipsis}
+#layoutPill.custom{color:var(--ice);border-color:rgba(96,165,250,.55)}
+#dot{width:8px;height:8px;border-radius:50%;background:#444;flex:none}
+#dot.on{background:var(--acc);box-shadow:0 0 8px var(--acc)} #dot.off{background:#c0503c}
+#custom{display:grid;position:relative;min-height:0;padding:10px;gap:8px}
+#pages{display:none;gap:6px;padding:7px 10px 0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#pages::-webkit-scrollbar{display:none}
+#pages.show{display:flex}
+.pg{flex:none;font:500 9px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--t3);background:var(--s1);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.pg.on{color:var(--acc);border-color:rgba(0,196,168,.5);background:#0c1a1f}
+.w.armed{border-color:rgba(0,196,168,.65);box-shadow:0 0 0 1px rgba(0,196,168,.25) inset}
+.w.hit{border-color:#fff}
+.w .arm{position:absolute;right:7px;top:6px;font:500 7.5px var(--sans);letter-spacing:.18em;color:var(--t3);pointer-events:none}
+.w.armed .arm{color:var(--acc)}
+.w{position:relative;background:var(--s1);border:1px solid rgba(255,255,255,.07);border-radius:12px;min-width:0;min-height:0;overflow:hidden;touch-action:none;display:flex;flex-direction:column}
+.w canvas{flex:1 1 0;width:100%;min-height:0;display:block}
+.w .lab{flex:none;font:500 8.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:0 6px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w.knob .val{top:auto;bottom:24px}
+.w .val{position:absolute;left:0;right:0;top:6px;text-align:center;font:400 10px var(--mono);color:var(--t1);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.w.btnw{align-items:center;justify-content:center;font:600 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--t1);text-align:center;padding:4px;line-height:1.3}
+.w.btnw small{display:block;font:400 8px var(--mono);letter-spacing:.06em;color:var(--t3);margin-top:3px}
+.w.btnw.on{color:#07070f} .w.btnw.down{filter:brightness(1.4)}
+body.editing #custom{background-image:var(--cells)}
+body.editing .w{outline:1px dashed rgba(255,255,255,.25);outline-offset:-1px}
+body.editing .w.sel{outline:2px solid var(--ice)}
+.w .rz{display:none;position:absolute;right:0;bottom:0;width:30px;height:30px;background:linear-gradient(135deg,transparent 50%,rgba(96,165,250,.8) 50%);border-bottom-right-radius:12px}
+body.editing .w .rz{display:block}
+#editBar{display:none;gap:6px;padding:8px 10px 10px;background:var(--s1);border-top:1px solid var(--rule);grid-template-columns:1fr 1fr 1fr 1fr 1.2fr}
+body.editing #editBar{display:grid}
+.btn{background:var(--s2);border:1px solid rgba(255,255,255,.08);color:var(--t1);border-radius:8px;font:500 10px var(--sans);letter-spacing:.2em;text-transform:uppercase;padding:0 4px;height:42px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;flex-direction:column;gap:2px;min-width:0;cursor:pointer}
+.btn small{font:400 7.5px var(--mono);letter-spacing:.06em;color:var(--t3)}
+.btn:active,.btn.down{background:#13213a;border-color:var(--ice)}
+.btn.lit{border-color:var(--acc);color:var(--acc)}
+#editBar .btn{height:46px}
+#lost,#sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(7,7,15,.86);z-index:10;padding:24px}
+#lost{font-size:12px;letter-spacing:.25em;color:var(--t2);text-align:center;line-height:2}
+#lost.show,#sheet.show{display:flex}
+.card{background:var(--s1);border:1px solid rgba(0,196,168,.35);border-radius:16px;padding:22px 20px 18px;max-width:440px;width:100%}
+.card h3{margin:0 0 10px;font-size:12px;letter-spacing:.3em;font-weight:600}
+.card p{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--t2)}
+.card .row{display:flex;gap:8px;margin-top:14px} .card .row .btn{flex:1;height:44px}
+.card input[type=text],.card input[type=search]{width:100%;background:var(--s2);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--t1);font:400 14px var(--sans);padding:10px 12px;margin:2px 0 10px;-webkit-user-select:text;user-select:text;outline:none}
+.card input:focus{border-color:var(--ice)}
+.card .lbl{font:500 8.5px var(--sans);letter-spacing:.28em;color:var(--t3);margin:8px 0 4px;text-transform:uppercase}
+.card .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.card .pick{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;border-top:1px solid var(--rule);font:400 12px var(--sans);color:var(--t1);cursor:pointer}
+.card .pick b{font:500 8px var(--sans);letter-spacing:.2em;color:var(--t3)}
+.card .grp{font:600 8.5px var(--sans);letter-spacing:.3em;color:var(--acc);padding:12px 4px 4px}
+.card .list{max-height:52vh;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;margin:0 -4px}
+.card input[type=range]{-webkit-appearance:none;appearance:none;height:22px;background:transparent;touch-action:pan-x}
+.card input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+.card input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--acc);margin-top:-7px}
+.sw{height:30px;border-radius:8px;border:2px solid transparent;cursor:pointer} .sw.on{border-color:#fff}
+.card .tgt{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--s2);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px 12px;font:400 12px var(--sans);color:var(--t1);margin-bottom:6px;cursor:pointer}
+.card .tgt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .tgt b{font:500 8px var(--sans);letter-spacing:.2em;color:var(--ice);flex:none}
+#custom .empty{grid-column:1 / -1;grid-row:1 / -1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--t3);font:500 10px var(--sans);letter-spacing:.24em;line-height:2;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:var(--s2);border:1px solid var(--acc);color:var(--acc);font:500 10px var(--sans);letter-spacing:.24em;padding:10px 16px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20;white-space:nowrap}
+#toast.show{opacity:1}
+.w .tpills{position:absolute;left:7px;top:5px;display:flex;gap:5px;z-index:2}
+.w .tpills span{font:500 7.5px var(--sans);letter-spacing:.18em;color:var(--t2);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:4px 8px;cursor:pointer}
+.w .tpills [data-tz=zero]{display:none}
+.w.armed .tpills [data-tz=zero]{display:inline-block;color:var(--acc);border-color:rgba(0,196,168,.55)}
+body.editing .w .tpills{display:none}
+.w.bank{background:transparent;border:0;border-radius:0}
+.bank{flex:1;display:flex;flex-direction:column;gap:4px;min-height:0}
+.br{position:relative;flex:1 1 0;min-height:24px;max-height:62px;background:var(--s1);border:1px solid rgba(255,255,255,.07);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12px;touch-action:none}
+.br.gs{margin-top:7px}
+.br .bf{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--c);opacity:.2;pointer-events:none}
+.br::after{content:"";position:absolute;top:0;bottom:0;width:2px;background:var(--c);left:var(--x,0);pointer-events:none}
+.br.isb::after{display:none}
+.br.on .bf{opacity:.5}
+.br.fine{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.br .bn{position:relative;font:500 9px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.br .bn i{font-style:normal;color:var(--t3);margin-right:7px}
+.br .bv{position:relative;font:400 12px var(--mono);color:var(--t1);white-space:nowrap;margin-left:10px;pointer-events:none}
+.card input.tsl{width:100%;margin:2px 0 6px}
+</style></head><body><div id="app"><header><div id="title"></div><div id="sub"></div><div id="layoutPill">DEFAULT &#9662;</div><div id="dot"></div></header><div id="pages"></div><div id="custom"></div><div id="editBar"><div class="btn" id="eAdd">+ Add</div><div class="btn" id="ePages">Pages</div><div class="btn" id="eGrid">Grid</div><div class="btn" id="eName">Name</div><div class="btn lit" id="eDone">Done</div></div></div><div id="lost"><div id="lostText">CONNECTING</div></div><div id="sheet"><div class="card" id="sheetCard"></div></div><div id="toast"></div><script>
+"use strict";
+const base = location.pathname.replace(/\/$/, "");
+const peerId = (location.hash.match(/peer=([A-Za-z0-9_-]+)/) || [])[1] || null;
+let S = null, okAt = 0, expired = false, conn = null;
+const local = {};
+const hold = (k, v, ms) => { local[k] = { v, until: performance.now() + (ms || 600) }; };
+const val = (k, v) => { const l = local[k]; return l && l.until > performance.now() ? l.v : v; };
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms || 8); } catch (e) {} };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let toastT = 0;
+function toast(t) { const e = document.getElementById("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("show"), 1500); }
+function sheet(html) { document.getElementById("sheetCard").innerHTML = html; document.getElementById("sheet").classList.add("show"); }
+const closeSheet = () => document.getElementById("sheet").classList.remove("show");
+document.getElementById("sheet").addEventListener("click", e => { if (e.target.id === "sheet" || e.target.dataset.close !== undefined) closeSheet(); });
+document.getElementById("sheet").addEventListener("click", e => {
+  if (e.target.closest("[data-secure]")) {
+    const sec = S && S.secure;
+    if (sec) location.href = sec + location.hash;
+    return;
+  }
+  const t = e.target.closest("[data-pgadd],[data-pgdel],[data-pgok]"); if (!t || !L) return;
+  if (!Array.isArray(L.pages) || !L.pages.length) L.pages = ["MAIN"];
+  if (t.dataset.pgadd !== undefined) {
+    if (Array.isArray(L.pageRows)) L.pageRows.push(rowsNow());
+    L.pages.push("PAGE " + (L.pages.length + 1)); page = L.pages.length - 1; closeSheet(); render(); return;
+  }
+  if (t.dataset.pgdel !== undefined) {
+    if (L.pages.length < 2) return toast("THE LAST PAGE STAYS");
+    L.w = L.w.filter(w => (w.p || 0) !== page).map(w => ((w.p || 0) > page ? Object.assign(w, { p: w.p - 1 }) : w));
+    if (Array.isArray(L.pageRows)) L.pageRows.splice(page, 1);
+    L.pages.splice(page, 1); page = Math.max(0, page - 1); closeSheet(); render(); return;
+  }
+  const nm = (document.getElementById("pgIn") || {}).value;
+  if (nm !== undefined && nm.trim()) L.pages[page] = nm.trim().toUpperCase();
+  closeSheet(); render();
+});
+
+// ---------------- talking to the plugin ----------------
+let pendingCmds = [], sending = false;
+function cmd(c) { pendingCmds.push(c); flush(); }
+function flush() {
+  if (sending || !pendingCmds.length) return;
+  const lines = pendingCmds; pendingCmds = []; sending = true;
+  if (peerId) { try { if (conn && conn.open) conn.send({ t: "cmd", b: lines.join("\n") }); } catch (e) {} sending = false; setTimeout(flush, 25); return; }
+  fetch(base + "/cmd", { method: "POST", body: lines.join("\n") }).catch(() => {}).finally(() => { sending = false; setTimeout(flush, 25); });
+}
+let seq = 0; const waiting = {};
+function request(kind, extra) {
+  const msg = Object.assign({ kind }, extra || {});
+  if (peerId) return new Promise((res, rej) => {
+    if (!conn || !conn.open) return rej("offline");
+    const id = ++seq; waiting[id] = { parts: [], res };
+    conn.send(Object.assign({ t: "req", id }, msg));
+    setTimeout(() => { if (waiting[id]) { delete waiting[id]; rej("timeout"); } }, 10000);
+  });
+  return fetch(base + "/req", { method: "POST", body: JSON.stringify(msg) }).then(r => r.json());
+}
+function gotState(s) { const first = !S; S = s; okAt = performance.now(); expired = false; header(); if (first) start(); }
+function onData(d) {
+  if (!d) return;
+  if (d.t === "state" && d.s) gotState(d.s);
+  else if (d.t === "res" && waiting[d.id]) {
+    const w = waiting[d.id]; w.parts[d.i] = d.d;
+    let got = 0; for (const p of w.parts) if (p !== undefined) got++;
+    if (got === d.n) { delete waiting[d.id]; try { w.res(JSON.parse(w.parts.join(""))); } catch (e) {} }
+  }
+}
+let peerTries = 0, peerStarted = false;
+function startPeer() {
+  const go = () => {
+    const me = new Peer(undefined, { debug: 1 });
+    me.on("open", () => {
+      conn = me.connect(peerId, { serialization: "json", reliable: true });
+      conn.on("data", onData);
+      conn.on("close", () => { conn = null; retry(me); });
+      conn.on("error", () => { conn = null; retry(me); });
+    });
+    me.on("error", e => { if (e && e.type === "peer-unavailable") expired = true; retry(me); });
+  };
+  const retry = me => { try { me.destroy(); } catch (e) {} if (++peerTries < 60) setTimeout(go, Math.min(8000, 800 * peerTries)); };
+  if (window.Peer) return go();
+  const sc = document.createElement("script"); sc.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"; sc.onload = go; document.head.appendChild(sc);
+}
+async function poll() {
+  if (peerId) { if (!peerStarted) { peerStarted = true; startPeer(); } }
+  else try {
+    const r = await fetch(base + "/state", { cache: "no-store" });
+    if (r.ok) gotState(await r.json()); else if (r.status === 404) expired = true;
+  } catch (e) {}
+  const lost = expired || (performance.now() - okAt > 2500 && okAt > 0);
+  document.getElementById("lostText").innerHTML = expired ? "THIS ADDRESS HAS EXPIRED<br><small>SWITCH THE REMOTE ON IN THE PLUGIN AND SCAN THE NEW QR CODE</small>"
+                                                          : "LOST THE PLUGIN<br><small>IS IT STILL OPEN, WITH THE REMOTE ON?</small>";
+  document.getElementById("lost").classList.toggle("show", lost);
+  document.getElementById("dot").className = lost ? "off" : "on";
+  setTimeout(poll, expired ? 2000 : sending ? 140 : 90);
+}
+function header() {
+  document.getElementById("title").textContent = S.title || "";
+  document.getElementById("sub").textContent = S.sub || "";
+  document.title = (S.title || "Plugin") + " Remote";
+}
+
+// ---------------- designs ----------------
+const COLS = ["#00c4a8", "#60a5fa", "#8b8dff", "#e0607a", "#d9a066", "#9be7dc"];
+const SIZES = { knob: [2, 2], fader: [1, 3], xy: [3, 3], button: [2, 1], tilt: [3, 3], knock: [2, 2], pad4: [3, 3],
+                vernier: [2, 2], gesture: [3, 3], orbit: [3, 3], field: [4, 4], ear: [2, 2], bank: [4, 4] };
+
+// ---------------- the device itself ----------------
+// Tilt, knock and the microphone are the three things a phone can do that a
+// screen cannot, and a player with both hands on an instrument can still reach
+// all three.  All of them need the browser's permission, and no browser hands
+// any of them to a page that is not SECURE - so arming a control is what asks,
+// and when the ask fails the control says exactly which step failed instead of
+// going quiet.  MOTION, on any tilt or knock control, opens that report.
+const motion = {
+  ok: false, live: false, pitch: 0, roll: 0, yaw: 0, shock: 0, base: 9.81, _yt: 0,
+  denied: "", events: 0, hz: 0, src: "", perm: "not asked", _n: 0, _t: 0,
+  // iOS reports gravity with every axis inverted from the way Android does, so
+  // the same lean would move a parameter the other way.  Which convention we
+  // are in is MEASURED, not guessed from the name of the browser: a device
+  // lying anywhere near flat - which is where a phone on a music desk is -
+  // reads gravity on z, and the SIGN of that IS the convention.  Near vertical
+  // there is nothing to measure, so it waits; FLIP THE LEAN settles it by hand.
+  inv: 1, calib: false
+};
+const haveMotion = () => typeof DeviceMotionEvent !== "undefined";
+const haveOrient = () => typeof DeviceOrientationEvent !== "undefined";
+
+// ONE event, one permission.  Tilt used to come from `deviceorientation`, which
+// meant asking for a SECOND permission - and on iOS the ask has to happen
+// inside the tap that triggered it, so the second one, after the first await,
+// was always refused and the whole thing reported NEEDS HTTPS and never armed.
+// Gravity is already in the motion event, and the angle of gravity IS the tilt.
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity;
+  if (g && g.x !== null && g.x !== undefined) {
+    if (!motion.calib && Math.abs(g.z || 0) > 6) { motion.inv = (g.z || 0) < 0 ? -1 : 1; motion.calib = true; }
+    const gx = (g.x || 0) * motion.inv, gy = (g.y || 0) * motion.inv, gz = (g.z || 0) * motion.inv;
+    if (Math.hypot(gx, gy, gz) > 3) {
+      const R = 180 / Math.PI;
+      const roll = Math.atan2(gx, Math.hypot(gy, gz)) * R;
+      const pitch = Math.atan2(gy, Math.hypot(gx, gz)) * R;
+      motion.roll += (roll - motion.roll) * 0.3;        // a little smoothing: a
+      motion.pitch += (pitch - motion.pitch) * 0.3;     // hand is never still
+      motion.live = true; motion.events++; if (!motion.src) motion.src = "devicemotion";
+    }
+  }
+  // TWIST: turning the device flat on the desk, like a dial.  The gyro gives the
+  // rate; adding it up gives the angle (it creeps a little, so arming re-zeroes it).
+  const rr = e.rotationRate;
+  if (rr && rr.alpha !== null && rr.alpha !== undefined) {
+    const t = performance.now(), dt = motion._yt ? Math.min(0.1, (t - motion._yt) / 1000) : 0;
+    motion._yt = t;
+    if (Math.abs(rr.alpha) > 0.6) motion.yaw += rr.alpha * dt * motion.inv;
+  }
+  const a = e.acceleration && e.acceleration.x !== null ? e.acceleration : null;
+  let m;
+  if (a) m = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+  else {
+    const v = Math.hypot((g && g.x) || 0, (g && g.y) || 0, (g && g.z) || 0);
+    motion.base += (v - motion.base) * 0.02;        // gravity, wherever it is pointing
+    m = Math.abs(v - motion.base);
+  }
+  // only ever RAISED here: it is let down again in the frame loop, in real
+  // time, so a sensor that stalls cannot leave a knock standing and firing
+  motion.shock = Math.max(motion.shock, m);
+  if (a || (e.accelerationIncludingGravity && e.accelerationIncludingGravity.x !== null)) motion.events++;
+  motion.live = true;
+}
+// The other road to the same two angles.  Some devices deliver this and not the
+// gravity vector, so it is offered as a second try rather than asked for first.
+function onOrient(e) {
+  if (e.beta === null || e.beta === undefined) return;
+  motion.pitch += (e.beta - motion.pitch) * 0.3;
+  motion.roll += ((e.gamma || 0) - motion.roll) * 0.3;
+  motion.live = true; motion.events++; motion.src = "deviceorientation";
+}
+async function askMotion(quiet) {
+  if (motion.ok) return true;
+  // A browser does not even DEFINE the motion events outside a secure context,
+  // so on the plain address this can never work - and the plugin is already
+  // serving a secure one.  Offer it rather than leaving a dead control.
+  if (!window.isSecureContext) { motion.denied = "NEEDS HTTPS"; motion.perm = "no secure page"; if (!quiet) motionSheet(); return false; }
+  try {
+    if (!haveMotion()) { motion.denied = "NO SENSOR"; motion.perm = "no sensor on this device"; if (!quiet) motionSheet(); return false; }
+    if (typeof DeviceMotionEvent.requestPermission === "function") {
+      // the one and only ask, and it happens inside the tap
+      const r = await DeviceMotionEvent.requestPermission();
+      motion.perm = r;
+      if (r !== "granted") { motion.denied = "NOT ALLOWED"; if (!quiet) motionSheet(); return false; }
+    } else motion.perm = "granted (no ask needed)";
+  } catch (e) {
+    motion.denied = "REFUSED"; motion.perm = "the ask itself failed: " + (e && e.name ? e.name : "error");
+    if (!quiet) motionSheet();
+    return false;
+  }
+  addEventListener("devicemotion", onMotion, { passive: true });
+  motion.ok = true;
+  setTimeout(() => { if (!motion.live) { motion.denied = "NO READINGS"; if (!quiet) motionSheet(); } }, 1600);
+  return true;
+}
+// The second road, asked for on its own tap so iOS will consider it.
+async function askOrient() {
+  try {
+    if (!haveOrient()) return toast("NO ORIENTATION SENSOR HERE");
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      const r = await DeviceOrientationEvent.requestPermission();
+      motion.perm = "orientation: " + r;
+      if (r !== "granted") { motion.denied = "NOT ALLOWED"; return motionSheet(); }
+    }
+    addEventListener("deviceorientation", onOrient, { passive: true });
+    motion.ok = true; motion.denied = "";
+    toast("ASKED THE OTHER SENSOR");
+    setTimeout(motionSheet, 700);
+  } catch (e) { motion.denied = "REFUSED"; motionSheet(); }
+}
+// What a dead tilt control looks like from the inside.  Every line is measured,
+// not guessed, so one look says which step failed and what to do about it.
+function motionSheet() {
+  const sec = S && S.secure;
+  const row = (k, v, bad) => "<div class='pick'><span>" + esc(k) + "</span><b style='color:" + (bad ? "#e0607a" : "#00C4A8") + "'>" + esc(v) + "</b></div>";
+  let h = "<h3>MOTION</h3>";
+  h += "<div class='list'>"
+     + row("Secure page", window.isSecureContext ? "YES" : "NO - sensors blocked", !window.isSecureContext)
+     + row("Motion sensor", haveMotion() ? "present" : "not on this device", !haveMotion())
+     + row("Permission", motion.perm, motion.perm !== "granted" && !/granted/.test(motion.perm))
+     + row("Readings", motion.events ? motion.events + " (" + motion.hz.toFixed(0) + "/s)" : "none arriving", !motion.events)
+     + row("Lean", Math.round(motion.roll) + "° left-right  ·  " + Math.round(motion.pitch) + "° back-front", false)
+     + row("Which way up", motion.calib ? (motion.inv < 0 ? "iOS signs" : "ordinary signs") : "not settled - lay it flat once", !motion.calib)
+     + row("Knock", motion.shock.toFixed(1), false)
+     + "</div>";
+  if (!window.isSecureContext)
+    h += "<p>A browser only hands over the sensors on an <b>https</b> page. This plugin serves one"
+       + (sec ? " - open it and this page becomes a tilt controller. Your phone will warn you once that it does not know the certificate: it is the plugin's own, so choose to continue."
+              : ", but it is not running right now.") + "</p>";
+  else if (/denied/.test(motion.perm))
+    h += "<p>The phone refused. On an iPhone, turn on <b>Settings &rsaquo; Apps &rsaquo; Safari &rsaquo; Motion &amp; Orientation Access</b>, then reload this page and arm the control again.</p>";
+  else if (motion.events && motion.live)
+    h += "<p>The sensors are working. If the sound moves the wrong way, flip the axis below; a control zeroes itself wherever the device is lying when you arm it.</p>";
+  else if (motion.ok)
+    h += "<p>Permission was given but nothing is arriving. This happens on a desktop browser and in some apps' built-in browsers - open the page in Safari or Chrome itself.</p>";
+  h += "<div class='grid2'>"
+     + (!window.isSecureContext && sec ? "<div class='btn lit' data-secure>Open the secure page</div>" : "")
+     + (window.isSecureContext ? "<div class='btn' data-mperm>Ask again</div><div class='btn' data-morient>Try the other sensor</div>" : "")
+     + "<div class='btn" + (motion.inv < 0 ? " lit" : "") + "' data-minv>Flip the lean</div>"
+     + "</div><div class='row'><div class='btn lit' data-close>Close</div></div>";
+  sheet(h);
+}
+// how far from where it was lying when it was armed, as 0..1
+const tiltN = (now, zero, range) => Math.max(0, Math.min(1, 0.5 + (now - zero) / (2 * (range || 35))));
+// TILT, the whole of it.  Arming listens from HERE - the way the device lies - and
+// from the values as they ARE, so nothing jumps.  A finger on the pad sets the
+// values by hand at any time, armed or not, and the lean carries on from there.
+// ZERO makes the way it lies now the middle again; TUNE chooses what each axis moves.
+function tiltVals(w) {
+  const z = w._z || { p: motion.pitch, r: motion.roll, y: motion.yaw }, b = w._b || [0.5, 0.5, 0.5], R = w.range || 35;
+  const c = v => Math.max(0, Math.min(1, v));
+  return [c(b[0] + (motion.roll - z.r) / (2 * R)), c(b[1] + (motion.pitch - z.p) / (2 * R)), c(b[2] + (motion.yaw - (z.y || 0)) / (2 * 3 * R))];
+}
+function tiltZero(w, middle) {
+  w._z = { p: motion.pitch, r: motion.roll, y: motion.yaw };
+  w._b = middle ? [0.5, 0.5, 0.5] : [w.target ? nv(w.target) : 0.5, w.target2 ? nv(w.target2) : 0.5, w.target3 ? nv(w.target3) : 0.5];
+}
+// a value put by hand while armed moves the base, so the lean carries on from it
+function tiltHand(w, k, v) {
+  const t = [w.target, w.target2, w.target3][k]; if (!t) return;
+  v = Math.max(0, Math.min(1, v));
+  setT(t, v);
+  if (w._armed && w._z) { const now = tiltVals(w), b = (w._b || [0.5, 0.5, 0.5]).slice(); b[k] += v - now[k]; w._b = b; }
+}
+
+// ---------------- pages ----------------
+let page = 0;
+// A sparse page should not be stretched to the height of the densest one, so
+// each page may carry its own row count.
+const rowsNow = () => (L && Array.isArray(L.pageRows) && L.pageRows[page]) || (L ? L.rows : 4);
+function setRowsNow(n) {
+  if (!L) return;
+  if (Array.isArray(L.pageRows)) L.pageRows[page] = n; else L.rows = n;
+}
+const pageNames = () => (L && Array.isArray(L.pages) && L.pages.length ? L.pages : null);
+const pageCount = () => { const p = pageNames(); return p ? p.length : 1; };
+const onPage = w => (w.p || 0) === Math.min(page, pageCount() - 1);
+function renderPages() {
+  const bar = document.getElementById("pages"), names = pageNames();
+  bar.classList.toggle("show", !!names && names.length > 1);
+  if (!names || names.length < 2) { bar.innerHTML = ""; return; }
+  bar.innerHTML = names.map((n, i) => "<div class='pg" + (i === page ? " on" : "") + "' data-pg='" + i + "'>" + esc(n) + "</div>").join("");
+}
+document.getElementById("pages").addEventListener("click", e => {
+  const t = e.target.closest("[data-pg]"); if (!t) return;
+  page = +t.dataset.pg; sel = -1; render(); buzz(6);
+});
+function turnPage(d) {
+  const n = pageCount(); if (n < 2) return;
+  page = (page + d + n) % n; sel = -1; render(); buzz(6);
+}
+let L = null, isDefault = true, editing = false, params = null, sel = -1;
+// ---------------- macros ----------------
+// One control, several parameters that belong together.  The plugin offers its own;
+// a player makes more on the phone (they live in the design).  A target "mac:NAME"
+// works on every control: knob, fader, XY, tilt, orbit, gesture, morph pad, ear.
+let plugMacros = [];
+const macPos = {};
+const isMac = t => !!t && t.startsWith("mac:");
+const allMacros = () => {
+  const own = (L && Array.isArray(L.macros)) ? L.macros : [];
+  return own.concat(plugMacros.filter(m => !own.some(o => o.name === m.name)));
+};
+const macOf = t => allMacros().find(m => m.name === t.slice(4)) || null;
+const lerp = (a, b, x) => a + (b - a) * x;
+// where a macro is: where it was last put, or else read back from its first link
+function macNow(t) {
+  const n = t.slice(4);
+  if (macPos[n] !== undefined) return macPos[n];
+  const m = macOf(t); if (!m || !m.map || !m.map.length) return 0;
+  const k = m.map[0], v = nvP(k.id);
+  return Math.abs(k.b - k.a) < 1e-6 ? 0 : Math.max(0, Math.min(1, (v - k.a) / (k.b - k.a)));
+}
+function setT(t, x) {
+  if (!t || t.startsWith("act:")) return;
+  x = Math.max(0, Math.min(1, x));
+  if (isMac(t)) {
+    const m = macOf(t); if (!m) return;
+    macPos[m.name] = x; hold("n:" + t, x, 500);
+    for (const k of m.map || []) sendN(k.id, lerp(k.a, k.b, x));
+    return;
+  }
+  sendN(t, x);
+}
+const txt = t => {
+  if (!t) return "";
+  if (isMac(t)) { const m = macOf(t); return m ? Math.round(macNow(t) * 100) + "%" : ""; }
+  return valOf(t) ? valOf(t)[1] : "";
+};
+const txt2 = (a, b) => txt(a) + (b && txt(b) ? "  \u00b7  " + txt(b) : "");
+const box = document.getElementById("custom"), pill = document.getElementById("layoutPill");
+async function loadParams() {
+  try { const r = await request("params"); if (r.ok) params = r.data; } catch (e) {}
+  try { const r = await request("macros"); if (r.ok && Array.isArray(r.data)) plugMacros = r.data; } catch (e) {}
+  return params || [];
+}
+const pinfo = id => (params || []).find(p => p.id === id);
+const acts = () => (S && S.actions) || [];
+async function start() { await loadParams(); await openDefault(); }
+async function openDefault() {
+  try { const r = await request("default"); if (r.ok) { L = Object.assign({ cols: 4, rows: 6, w: [] }, r.data, { name: "DEFAULT" }); isDefault = true; applyTweaks(); render(); } } catch (e) {}
+}
+async function openLayout(name) {
+  try { const r = await request("getlayout", { name }); if (!r.ok) return toast("COULD NOT OPEN");
+        L = Object.assign({ cols: 4, rows: 6, w: [] }, r.data, { name }); isDefault = false; render(); } catch (e) { toast("COULD NOT OPEN"); }
+}
+// what a design keeps: everything but the running state (where a weight is now,
+// what the room sounds like), which would only make the file bigger
+async function save() {
+  if (!L || isDefault) return;
+  const { name, ...design } = JSON.parse(JSON.stringify(L));
+  for (const k in design) if (k[0] === "_") delete design[k];
+  design.w = (design.w || []).map(x => { const o = {}; for (const k in x) if (k[0] !== "_") o[k] = x[k]; return o; });
+  try { const r = await request("putlayout", { name, layout: design }); if (r.ok) { L.name = r.data; toast("SAVED"); } else toast("COULD NOT SAVE"); } catch (e) { toast("COULD NOT SAVE"); }
+}
+pill.addEventListener("click", async () => {
+  buzz();
+  let names = []; try { const r = await request("layouts"); if (r.ok) names = r.data; } catch (e) {}
+  let h = "<h3>CONTROLLERS</h3><div class='list'><div class='pick' data-open=''>DEFAULT <b>" + (isDefault ? "OPEN" : "") + "</b></div>";
+  for (const n of names) h += "<div class='pick' data-open='" + esc(n) + "'>" + esc(n) + " <b>" + (!isDefault && L && L.name === n ? "OPEN" : "") + "</b></div>";
+  h += "</div><div class='row'><div class='btn' data-close>Close</div><div class='btn lit' data-new>New controller</div></div>";
+  h += "<div class='row'>" + (isDefault ? "<div class='btn' data-dup>Copy DEFAULT to edit</div>" : "<div class='btn' data-edit>Edit</div><div class='btn' data-dup>Duplicate</div><div class='btn' data-del>Delete</div>") + "</div>";
+  sheet(h);
+});
+function nameSheet(kind) {
+  const v = kind === "rename" ? L.name : kind === "dup" ? (isDefault ? (S && S.title ? S.title + " " : "") + "mine" : L.name + " copy") : "";
+  sheet("<h3>" + (kind === "new" ? "NEW CONTROLLER" : kind === "dup" ? "COPY" : "NAME") + "</h3><div class='lbl'>Name</div><input type='text' id='nmIn' maxlength='40' value='" + esc(v) + "' placeholder='My controller'>"
+    + "<div class='row'><div class='btn' data-close>Cancel</div><div class='btn lit' data-nameok='" + kind + "'>OK</div></div>");
+}
+document.getElementById("sheetCard").addEventListener("click", async e => {
+  if (await macroClick(e)) return;
+  const t = e.target.closest("[data-open],[data-new],[data-edit],[data-dup],[data-del],[data-pickt],[data-col],[data-mode],[data-wdel],[data-wok],[data-tgt],[data-tgt2],[data-tgt3],[data-tgt4],[data-gridok],[data-add],[data-nameok],[data-range],[data-sens],[data-wpage],[data-mperm],[data-morient],[data-minv],[data-snap],[data-snapdel],[data-earcal],[data-gclear],[data-opt]");
+  if (!t) return;
+  if (t.dataset.open !== undefined) { closeSheet(); if (t.dataset.open === "") openDefault(); else openLayout(t.dataset.open); }
+  else if (t.dataset.new !== undefined) nameSheet("new");
+  else if (t.dataset.dup !== undefined) nameSheet("dup");
+  else if (t.dataset.edit !== undefined) { closeSheet(); startEdit(); }
+  else if (t.dataset.del !== undefined) {
+    if (!t.classList.contains("lit")) { t.classList.add("lit"); t.textContent = "Delete?"; return; }
+    try { await request("dellayout", { name: L.name }); } catch (e) {}
+    closeSheet(); openDefault(); toast("DELETED");
+  }
+  else if (t.dataset.nameok !== undefined) {
+    const v = (document.getElementById("nmIn").value || "").trim(); if (!v) return;
+    const kind = t.dataset.nameok;
+    if (kind === "new") { const ph = Math.min(innerWidth, innerHeight) < 560, land = innerWidth > innerHeight; L = { name: v, cols: ph ? (land ? 8 : 4) : 8, rows: ph ? (land ? 4 : 6) : 6, w: [] }; isDefault = false; closeSheet(); render(); startEdit(); }
+    else if (kind === "dup") { const copy = JSON.parse(JSON.stringify(L)); copy.name = v; L = copy; isDefault = false; await save(); closeSheet(); render(); startEdit(); }
+    else { const old = L.name; L.name = v; await save(); if (old !== v) try { await request("dellayout", { name: old }); } catch (e) {} closeSheet(); render(); }
+  }
+  else if (t.dataset.add !== undefined) { closeSheet(); addWidget(t.dataset.add); }
+  else if (t.dataset.gridok !== undefined) {
+    L.cols = Math.max(2, Math.min(12, parseInt(document.getElementById("gC").value) || L.cols));
+    setRowsNow(Math.max(2, Math.min(16, parseInt(document.getElementById("gR").value) || rowsNow())));
+    for (const w of L.w) { w.w = Math.min(w.w, L.cols); w.h = Math.min(w.h, rowsNow()); w.x = Math.min(w.x, L.cols - w.w); w.y = Math.min(w.y, rowsNow() - w.h); }
+    closeSheet(); render();
+  }
+  else if (t.dataset.tgt !== undefined) targetSheet(sel, 0);
+  else if (t.dataset.tgt2 !== undefined) targetSheet(sel, 1);
+  else if (t.dataset.tgt3 !== undefined) targetSheet(sel, 2);
+  else if (t.dataset.tgt4 !== undefined) targetSheet(sel, 3);
+  else if (t.dataset.range !== undefined) { L.w[sel].range = +t.dataset.range; widgetSheet(sel); }
+  else if (t.dataset.sens !== undefined) { L.w[sel].sens = +t.dataset.sens; widgetSheet(sel); }
+  else if (t.dataset.wpage !== undefined) { L.w[sel].p = +t.dataset.wpage; sel = -1; closeSheet(); render(); }
+  else if (t.dataset.mperm !== undefined) { motion.ok = false; motion.denied = ""; await askMotion(true); motionSheet(); }
+  else if (t.dataset.morient !== undefined) { await askOrient(); }
+  else if (t.dataset.minv !== undefined) { motion.inv = -motion.inv; motion.calib = true; motionSheet(); }
+  else if (t.dataset.earcal !== undefined) { ear.ok = false; ear.denied = ""; await askEar(); earSheet(sel >= 0 ? sel : 0); }
+  else if (t.dataset.gclear !== undefined) { const w = L.w[sel]; w.pts = null; w.len = 0; w._play = false; closeSheet(); render(); }
+  else if (t.dataset.snap !== undefined) {
+    if (!fieldCap) return closeSheet();
+    const nm = (document.getElementById("stIn") || {}).value || "";
+    const snap = await snapshot();
+    if (!snap) { closeSheet(); return toast("COULD NOT READ THE PLUGIN"); }
+    const w = fieldCap.w; w.stars = w.stars || [];
+    w.stars.push({ n: nm.trim().toUpperCase() || String.fromCharCode(65 + w.stars.length), x: +fieldCap.x.toFixed(3), y: +fieldCap.y.toFixed(3), snap });
+    closeSheet(); render(); buzz(18);
+    toast(isDefault ? "CAUGHT \u00b7 COPY THIS CONTROLLER TO KEEP IT" : "CAUGHT"); if (!isDefault) save();
+  }
+  else if (t.dataset.snapdel !== undefined) {
+    if (!fieldCap) return closeSheet();
+    fieldCap.w.stars.splice(+t.dataset.snapdel, 1); starSheet(); render(); if (!isDefault) save();
+  }
+  else if (t.dataset.opt !== undefined) { const [k, v] = t.dataset.opt.split("="); L.w[sel][k] = isNaN(+v) ? v : +v; widgetSheet(sel); }
+  else if (t.dataset.pickt !== undefined) { const [i, k] = t.dataset.slot.split(":").map(Number); const w = L.w[i];
+    if (w.type === "bank") { if (t.dataset.pickt && !(w.ids || []).includes(t.dataset.pickt)) w.ids = (w.ids || []).concat([t.dataset.pickt]); render(); return widgetSheet(i); }
+    const key = ["target", "target2", "target3", "target4"][k]; if (t.dataset.pickt) w[key] = t.dataset.pickt; else delete w[key]; render();
+    if (!editing && tuneSlot === i) { keepTweak(i); tiltSheet(i); } else widgetSheet(i); }
+  else if (t.dataset.col !== undefined) { L.w[sel].color = +t.dataset.col; render(); widgetSheet(sel); }
+  else if (t.dataset.mode !== undefined) { L.w[sel].mode = t.dataset.mode; widgetSheet(sel); }
+  else if (t.dataset.wdel !== undefined) { L.w.splice(sel, 1); sel = -1; closeSheet(); render(); }
+  else if (t.dataset.wok !== undefined) { const nm = document.getElementById("wlIn"); if (nm) L.w[sel].label = nm.value.trim(); closeSheet(); render(); }
+});
+
+// ---------------- the macro builder ----------------
+// A macro is made of parameters and, for each, where it starts and where it ends.
+// Two quick ways in: add parameters one by one and drag their ranges, or set the
+// plugin to one sound, CATCH IT, set it to another, CATCH THAT - every parameter
+// that moved between the two becomes a link.  Then one finger morphs between them.
+let mb = null;     // { name, map, slot: [i, k], orig, a: snapshot, step }
+function macroSheet() {
+  const m = mb;
+  let h = "<h3>" + (m.orig ? "MACRO" : "NEW MACRO") + "</h3>"
+    + "<div class='lbl'>Name</div><input type='text' id='mcName' maxlength='16' value='" + esc(m.name) + "' placeholder='MY MOVE'>";
+  h += "<div class='lbl'>From two sounds</div><div class='grid2'>"
+    + "<div class='btn" + (m.a ? " lit" : "") + "' data-mccatch='a'>" + (m.a ? "Start caught" : "Catch the start") + "<small>the sound at 0</small></div>"
+    + "<div class='btn' data-mccatch='b'>Catch the end<small>" + (m.a ? "change the sound first" : "the sound at 100") + "</small></div></div>";
+  h += "<div class='lbl'>Parameters (" + m.map.length + ")</div><div class='list' style='max-height:34vh'>";
+  m.map.forEach((k, j) => {
+    h += "<div class='pick' style='flex-direction:column;align-items:stretch;gap:4px'><div style='display:flex;justify-content:space-between'><span>" + esc(nameOf(k.id)) + "</span><b data-mcdel='" + j + "'>REMOVE</b></div>"
+      + "<div style='display:flex;gap:8px;align-items:center;padding:0 10px 0 4px;font:400 9px var(--mono);color:var(--t3)'>FROM<input type='range' min='0' max='1000' value='" + Math.round(k.a * 1000) + "' data-mca='" + j + "' style='flex:1'>"
+      + "TO<input type='range' min='0' max='1000' value='" + Math.round(k.b * 1000) + "' data-mcb='" + j + "' style='flex:1'></div></div>";
+  });
+  if (!m.map.length) h += "<p>Add parameters, or catch two sounds and every parameter that changed between them joins in.</p>";
+  h += "</div><div class='grid2'><div class='btn' data-mcadd>+ Add a parameter</div>" + (m.orig ? "<div class='btn' data-mcrm>Delete macro</div>" : "<div class='btn' data-mcflip>Flip all</div>") + "</div>";
+  h += "<div class='row'><div class='btn' data-mccancel>Cancel</div><div class='btn lit' data-mcok>" + (m.slot ? "Use it" : "Save") + "</div></div>";
+  sheet(h);
+  document.querySelectorAll("[data-mca],[data-mcb]").forEach(el => el.addEventListener("input", () => {
+    const j = +(el.dataset.mca !== undefined ? el.dataset.mca : el.dataset.mcb), k = mb.map[j];
+    const v = +el.value / 1000;
+    if (el.dataset.mca !== undefined) k.a = v; else k.b = v;
+    sendN(k.id, v);       // hear the end being set
+  }));
+}
+function macroPick() {
+  const have = new Set(mb.map.map(k => k.id));
+  let out = "<h3>ADD TO " + esc(mb.name || "THE MACRO") + "</h3><input type='search' id='mq' placeholder='Search…'><div class='list' id='ml'></div><div class='row'><div class='btn' data-mcback>Back</div></div>";
+  sheet(out);
+  const list = document.getElementById("ml"), q = document.getElementById("mq");
+  const fill = () => {
+    const f = q.value.trim().toUpperCase(); let o = "", grp = "";
+    for (const p of params || []) {
+      if (p.kind === "b" || have.has(p.id)) continue;
+      if (f && !(p.name.toUpperCase().includes(f) || p.group.toUpperCase().includes(f))) continue;
+      if (p.group !== grp) { grp = p.group; o += "<div class='grp'>" + esc(grp) + "</div>"; }
+      o += "<div class='pick' data-mcpick='" + esc(p.id) + "'>" + esc(p.name) + " <b>ADD</b></div>";
+    }
+    list.innerHTML = o || "<p>Nothing by that name.</p>";
+  };
+  q.addEventListener("input", fill); fill();
+}
+function macroKeep() {
+  const nmEl = document.getElementById("mcName");
+  if (nmEl) mb.name = (nmEl.value || "").trim().toUpperCase();
+}
+async function macroClick(e) {
+  const t = e.target.closest("[data-macnew],[data-macedit],[data-mccatch],[data-mcdel],[data-mcadd],[data-mcpick],[data-mcback],[data-mcok],[data-mccancel],[data-mcrm],[data-mcflip]");
+  if (!t) return false;
+  if (t.dataset.macnew !== undefined) {
+    await loadParams();
+    const [i, k] = t.dataset.macnew.split(":").map(Number);
+    mb = { name: "MOVE " + (((L && L.macros) || []).length + 1), map: [], slot: [i, k], orig: null, a: null };
+    macroSheet(); return true;
+  }
+  if (t.dataset.macedit !== undefined) {
+    await loadParams();
+    const m = macOf("mac:" + t.dataset.macedit); if (!m) return true;
+    mb = { name: m.name, map: JSON.parse(JSON.stringify(m.map || [])), slot: null, orig: m.name, a: null, own: !!m.own };
+    macroSheet(); return true;
+  }
+  if (!mb) return true;
+  if (t.dataset.mccatch !== undefined) {
+    macroKeep();
+    const snap = await snapshot(); if (!snap) { toast("COULD NOT READ THE PLUGIN"); return true; }
+    if (t.dataset.mccatch === "a") { mb.a = snap; toast("START CAUGHT \u00b7 NOW CHANGE THE SOUND"); }
+    else if (!mb.a) { toast("CATCH THE START FIRST"); }
+    else {
+      let n = 0;
+      for (const id in snap) {
+        const p = pinfo(id); if (!p || p.kind !== "f" || mb.a[id] === undefined) continue;
+        if (Math.abs(snap[id] - mb.a[id]) < 0.02) continue;
+        const k = mb.map.find(x => x.id === id);
+        if (k) { k.a = mb.a[id]; k.b = snap[id]; } else mb.map.push({ id, a: +mb.a[id].toFixed(4), b: +snap[id].toFixed(4) });
+        n++;
+      }
+      toast(n ? n + " PARAMETERS MOVED" : "NOTHING CHANGED");
+    }
+    macroSheet(); return true;
+  }
+  if (t.dataset.mcdel !== undefined) { macroKeep(); mb.map.splice(+t.dataset.mcdel, 1); macroSheet(); return true; }
+  if (t.dataset.mcflip !== undefined) { macroKeep(); for (const k of mb.map) { const a = k.a; k.a = k.b; k.b = a; } macroSheet(); return true; }
+  if (t.dataset.mcadd !== undefined) { macroKeep(); macroPick(); return true; }
+  if (t.dataset.mcback !== undefined) { macroSheet(); return true; }
+  if (t.dataset.mcpick !== undefined) {
+    const id = t.dataset.mcpick, v = nvP(id);
+    mb.map.push({ id, a: +Math.max(0, v - 0.3).toFixed(3), b: +Math.min(1, v + 0.3).toFixed(3) });
+    macroSheet(); return true;
+  }
+  if (t.dataset.mccancel !== undefined) { mb = null; closeSheet(); return true; }
+  if (t.dataset.mcrm !== undefined) {
+    if (!t.classList.contains("lit")) { t.classList.add("lit"); t.textContent = "Delete?"; return true; }
+    L.macros = (L.macros || []).filter(m => m.name !== mb.orig);
+    mb = null; closeSheet(); render(); if (!isDefault) save(); return true;
+  }
+  if (t.dataset.mcok !== undefined) {
+    macroKeep();
+    if (!mb.name) { toast("GIVE IT A NAME"); return true; }
+    if (!mb.map.length) { toast("ADD A PARAMETER FIRST"); return true; }
+    L.macros = (L.macros || []).filter(m => m.name !== mb.name && m.name !== mb.orig);
+    L.macros.push({ name: mb.name, map: mb.map.map(k => ({ id: k.id, a: +k.a.toFixed(4), b: +k.b.toFixed(4) })), def: 0 });
+    if (mb.orig && mb.orig !== mb.name) for (const w of L.w) for (const key of ["target", "target2", "target3", "target4"]) if (w[key] === "mac:" + mb.orig) w[key] = "mac:" + mb.name;
+    delete macPos[mb.name];
+    if (mb.slot) { const [i, k] = mb.slot; L.w[i][["target", "target2", "target3", "target4"][k]] = "mac:" + mb.name; sel = i; }
+    mb = null; render();
+    if (sel >= 0 && L.w[sel]) widgetSheet(sel); else closeSheet();
+    if (isDefault) toast("COPY THIS CONTROLLER TO KEEP IT"); else save();
+    return true;
+  }
+  return true;
+}
+
+// ---------------- rendering ----------------
+const valOf = id => (S && S.vals && S.vals[id]) || null;
+const nvP = id => val("n:" + id, valOf(id) ? valOf(id)[0] : (pinfo(id) ? pinfo(id).def : 0));
+const nv = id => isMac(id) ? val("n:" + id, macNow(id)) : nvP(id);
+function nameOf(t) {
+  if (!t) return "—";
+  if (t.startsWith("act:")) { const a = acts().find(a => a.id === t.slice(4)); return a ? a.label : t.slice(4).toUpperCase(); }
+  if (isMac(t)) return t.slice(4);
+  const v = valOf(t); if (v) return v[2];
+  const p = pinfo(t); return p ? p.name : t;
+}
+function sendN(id, v) {
+  v = Math.max(0, Math.min(1, v));
+  hold("n:" + id, v, 500);
+  pendingCmds = pendingCmds.filter(c => !c.startsWith("setn " + id + " "));
+  cmd("setn " + id + " " + v.toFixed(4));
+}
+// a generated DEFAULT fits the screen it is on: re-packed, in order, as wide as the screen suits
+function fitAuto() {
+  if (!L || !L.auto) return;
+  const cols = innerWidth > innerHeight * 1.2 ? 8 : 4;
+  if (L.cols === cols && L._packed) return;
+  L.cols = cols; L._packed = true;
+  let x = 0, y = 0, rowH = 0, lastH = 0;
+  for (const w of L.w) {
+    if (x + w.w > cols || (x > 0 && w.h !== lastH)) { x = 0; y += rowH; rowH = 0; }
+    w.x = x; w.y = y; x += w.w; rowH = Math.max(rowH, w.h); lastH = w.h;
+  }
+  L.rows = Math.max(4, y + rowH);
+}
+addEventListener("resize", () => { if (L && L.auto) { L._packed = false; fitAuto(); render(); } });
+// A swipe that starts on the background between controls turns the page; one
+// that starts on a control belongs to the control.
+{
+  let sx = 0, sy = 0, on = false;
+  box.addEventListener("pointerdown", e => { on = e.target === box || e.target.classList.contains("empty"); sx = e.clientX; sy = e.clientY; });
+  box.addEventListener("pointerup", e => {
+    if (!on || editing) return;
+    on = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) turnPage(dx < 0 ? 1 : -1);
+  });
+}
+function render() {
+  if (!L) return;
+  fitAuto();
+  pill.textContent = (isDefault ? "DEFAULT" : L.name.toUpperCase()) + " ▾"; pill.classList.toggle("custom", !isDefault);
+  box.style.gridTemplateColumns = "repeat(" + L.cols + ",minmax(0,1fr))";
+  box.style.gridTemplateRows = "repeat(" + rowsNow() + ",minmax(0,1fr))";
+  box.innerHTML = "";
+  renderPages();
+  const here = L.w.filter(onPage);
+  if (!here.length) { const e = document.createElement("div"); e.className = "empty"; e.innerHTML = editing ? "EMPTY<br>TAP + ADD TO PLACE A CONTROL" : "EMPTY"; box.appendChild(e); }
+  L.w.forEach((w, i) => {
+    if (!onPage(w)) return;
+    const d = document.createElement("div");
+    d.className = "w " + w.type + (w.type === "button" ? " btnw" : "") + (editing && i === sel ? " sel" : "");
+    d.style.gridColumn = (w.x + 1) + " / span " + w.w; d.style.gridRow = (w.y + 1) + " / span " + w.h;
+    d.dataset.i = i;
+    const col = COLS[w.color || 0];
+    if (w.type === "button") d.innerHTML = esc(w.label || nameOf(w.target)) + "<small></small>";
+    else if (w.type === "bank") d.innerHTML = bankHtml(w);
+    else {
+      const pair = ["xy", "tilt", "gesture", "orbit"].includes(w.type);
+      d.innerHTML = "<div class='val'></div><canvas></canvas><div class='lab'></div>"
+                  + (["tilt", "knock", "ear"].includes(w.type) ? "<div class='arm'>" + (w.type === "ear" ? "TAP TO LISTEN" : "TAP TO ARM") + "</div>" : "")
+                  + (w.type === "tilt" ? "<div class='tpills'><span data-tz='tune'>TUNE</span><span data-tz='zero'>ZERO</span></div>" : "");
+      d.querySelector(".lab").textContent = w.label
+        || (w.type === "field" ? "FIELD"
+            : w.type === "pad4" ? "MORPH"
+            : w.type === "knock" ? "KNOCK \u2192 " + nameOf(w.target)
+            : w.type === "ear" ? "EAR \u2192 " + nameOf((w.mode || "level") === "hit" ? w.target : w.target)
+            : pair && w.target2 ? nameOf(w.target) + " / " + nameOf(w.target2)
+            : nameOf(w.target));
+      d.querySelector(".lab").style.color = col;
+    }
+    if (w.type === "gesture" && w.pts && w.pts.length > 1 && w._play === undefined) { w._play = true; w._t0 = performance.now(); }
+    d.insertAdjacentHTML("beforeend", "<div class='rz'></div>");
+    box.appendChild(d);
+    hookWidget(d, w, i);
+  });
+  box.style.setProperty("--cells", "linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 100% calc((100% - 20px) / " + rowsNow() + "), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / calc((100% - 20px) / " + L.cols + ") 100%");
+  watch();
+}
+function watch() {
+  if (!L) return;
+  const ids = new Set();
+  for (const w of L.w) if (onPage(w)) for (const t of [w.target, w.target2, w.target3, w.target4, ...(w.ids || [])]) {
+    if (!t || t.startsWith("act:")) continue;
+    if (isMac(t)) { const m = macOf(t); if (m) for (const k of m.map || []) ids.add(k.id); }
+    else ids.add(t);
+  }
+  if (ids.size) cmd("watch " + [...ids].join(" "));
+}
+setInterval(watch, 4000);
+function sized(cv) {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height); return [g, r];
+}
+// the ring-arc knob: an empty body, a dim track, a lit arc and a bright tip
+function drawKnob(cv, v, col, bip) {
+  const [g, r] = sized(cv);
+  const R = Math.max(8, Math.min(r.width, r.height) / 2 - 10), cx = r.width / 2, cy = r.height / 2 + 4;
+  const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, av = a0 + (a1 - a0) * v, am = bip ? (a0 + a1) / 2 : a0;
+  g.lineCap = "round"; g.lineWidth = Math.max(3, R * 0.09);
+  g.beginPath(); g.arc(cx, cy, R, a0, a1); g.strokeStyle = "rgba(255,255,255,.08)"; g.stroke();
+  g.beginPath(); g.arc(cx, cy, R, Math.min(am, av), Math.max(am, av)); g.strokeStyle = col; g.stroke();
+  g.beginPath(); g.arc(cx + Math.cos(av) * R, cy + Math.sin(av) * R, Math.max(3, R * 0.1), 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+  g.beginPath(); g.arc(cx, cy, 2.5, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+}
+function drawFader(cv, v, col, vertical) {
+  const [g, r] = sized(cv), pad = 10;
+  if (vertical) {
+    const x = r.width / 2, y0 = r.height - pad, y1 = pad + 14, yv = y0 + (y1 - y0) * v, tw = Math.min(26, r.width * 0.5);
+    g.fillStyle = "rgba(255,255,255,.05)"; g.beginPath(); g.roundRect(x - tw / 2, y1, tw, y0 - y1, tw / 2); g.fill();
+    g.fillStyle = col; g.globalAlpha = 0.85; g.beginPath(); g.roundRect(x - tw / 2, yv, tw, y0 - yv, tw / 2); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = "#fff"; g.fillRect(x - tw / 2 - 3, yv - 1.5, tw + 6, 3);
+  } else {
+    const y = r.height / 2 + 6, x0 = pad, x1 = r.width - pad, xv = x0 + (x1 - x0) * v, th = Math.min(22, r.height * 0.4);
+    g.fillStyle = "rgba(255,255,255,.05)"; g.beginPath(); g.roundRect(x0, y - th / 2, x1 - x0, th, th / 2); g.fill();
+    g.fillStyle = col; g.globalAlpha = 0.85; g.beginPath(); g.roundRect(x0, y - th / 2, xv - x0, th, th / 2); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = "#fff"; g.fillRect(xv - 1.5, y - th / 2 - 3, 3, th + 6);
+  }
+}
+function drawXY(cv, vx, vy, col) {
+  const [g, r] = sized(cv);
+  const p = 14, w = r.width - 2 * p, h = r.height - 2 * p - 10, x = p + vx * w, y = p + 10 + (1 - vy) * h;
+  g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1;
+  for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(p + w * k / 4, p + 10); g.lineTo(p + w * k / 4, p + 10 + h); g.moveTo(p, p + 10 + h * k / 4); g.lineTo(p + w, p + 10 + h * k / 4); g.stroke(); }
+  g.strokeStyle = col; g.globalAlpha = 0.35; g.beginPath(); g.moveTo(x, p + 10); g.lineTo(x, p + 10 + h); g.moveTo(p, y); g.lineTo(p + w, y); g.stroke(); g.globalAlpha = 1;
+  g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fillStyle = col + "33"; g.fill();
+  g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+}
+function drawTilt(cv, vx, vy, col, armed, note, vz, names) {
+  const [g, r] = sized(cv);
+  const p = 16, W = r.width - 2 * p, H = r.height - 2 * p - 10;
+  g.globalAlpha = armed ? 1 : 0.4;
+  g.strokeStyle = "rgba(255,255,255,.10)"; g.lineWidth = 1;
+  g.beginPath(); g.rect(p, p + 10, W, H); g.stroke();
+  g.beginPath(); g.moveTo(p, p + 10 + H / 2); g.lineTo(p + W, p + 10 + H / 2);
+  g.moveTo(p + W / 2, p + 10); g.lineTo(p + W / 2, p + 10 + H); g.stroke();
+  const x = p + vx * W, y = p + 10 + (1 - vy) * H;
+  g.strokeStyle = col; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x - 11, y); g.lineTo(x + 11, y); g.moveTo(x, y - 11); g.lineTo(x, y + 11); g.stroke();
+  g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+  if (vz !== null && vz !== undefined) {
+    // the twist: a ring around the cross, lit as far as it is turned
+    const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * vz;
+    g.lineWidth = 3; g.lineCap = "round";
+    g.strokeStyle = "rgba(255,255,255,.10)"; g.beginPath(); g.arc(x, y, 20, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = "#fff"; g.globalAlpha = armed ? 0.85 : 0.35; g.beginPath(); g.arc(x, y, 20, a0, a1); g.stroke();
+    g.globalAlpha = armed ? 1 : 0.4;
+  }
+  if (names) {
+    g.fillStyle = "rgba(220,220,240,.45)"; g.font = "8px ui-sans-serif,sans-serif";
+    g.textAlign = "left"; if (names[0]) g.fillText("\u2194 " + names[0], p + 4, p + 10 + H - 5);
+    g.textAlign = "right"; if (names[1]) g.fillText("\u2195 " + names[1], p + W - 4, p + 22);
+    if (names[2]) g.fillText("\u21bb " + names[2], p + W - 4, p + 10 + H - 5);
+  }
+  if (note) { g.globalAlpha = 1; g.fillStyle = "rgba(220,220,240,.5)"; g.font = "9px ui-monospace,monospace"; g.textAlign = "center"; g.fillText(note, r.width / 2, r.height - 2); }
+  g.globalAlpha = 1;
+}
+function drawKnock(cv, lvl, thr, col, armed, flash, note) {
+  const [g, r] = sized(cv);
+  const cx = r.width / 2, cy = r.height / 2 + 2, R = Math.max(10, Math.min(r.width, r.height) / 2 - 14);
+  g.globalAlpha = armed ? 1 : 0.4;
+  g.lineWidth = Math.max(3, R * 0.1); g.lineCap = "round";
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.strokeStyle = "rgba(255,255,255,.08)"; g.stroke();
+  const v = Math.max(0, Math.min(1, lvl / Math.max(0.001, thr * 1.6)));
+  g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v); g.strokeStyle = col; g.stroke();
+  const t = Math.PI * 2 * Math.max(0, Math.min(1, thr / Math.max(0.001, thr * 1.6)));
+  g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2 + t - 0.03, -Math.PI / 2 + t + 0.03); g.strokeStyle = "#fff"; g.stroke();
+  if (flash > 0) { g.beginPath(); g.arc(cx, cy, R * (0.3 + 0.7 * (1 - flash)), 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255," + (flash * 0.5) + ")"; g.fill(); }
+  if (note) { g.globalAlpha = 1; g.fillStyle = "rgba(220,220,240,.5)"; g.font = "9px ui-monospace,monospace"; g.textAlign = "center"; g.fillText(note, cx, r.height - 2); }
+  g.globalAlpha = 1;
+}
+// four parameters at the four corners, one finger anywhere between them
+function drawPad4(cv, px, py, col, names, weights) {
+  const [g, r] = sized(cv);
+  const p = 18, W = r.width - 2 * p, H = r.height - 2 * p - 12;
+  g.strokeStyle = "rgba(255,255,255,.10)"; g.lineWidth = 1;
+  g.beginPath(); g.rect(p, p + 12, W, H); g.stroke();
+  const cs = [[p, p + 12], [p + W, p + 12], [p, p + 12 + H], [p + W, p + 12 + H]];
+  g.font = "8px ui-sans-serif,sans-serif";
+  for (let k = 0; k < 4; k++) {
+    g.globalAlpha = 0.35 + 0.65 * (weights ? weights[k] : 0);
+    g.fillStyle = col;
+    g.beginPath(); g.arc(cs[k][0], cs[k][1], 4 + 7 * (weights ? weights[k] : 0), 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1; g.fillStyle = "rgba(220,220,240,.6)";
+    g.textAlign = k % 2 ? "right" : "left";
+    g.fillText((names[k] || "").slice(0, 9), cs[k][0] + (k % 2 ? -8 : 8), cs[k][1] + (k < 2 ? -6 : 14));
+  }
+  const x = p + px * W, y = p + 12 + (1 - py) * H;
+  g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1;
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x, y); g.lineTo(cs[k][0], cs[k][1]); g.globalAlpha = 0.12 + 0.5 * (weights ? weights[k] : 0); g.stroke(); }
+  g.globalAlpha = 1;
+  g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+  g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fillStyle = "#07070f"; g.fill();
+}
+const padWeights = (x, y) => [(1 - x) * y, x * y, (1 - x) * (1 - y), x * (1 - y)];
+// ---------------- the microphone ----------------
+// The phone is lying on the piano, so it can HEAR the piano.  One ear, shared by
+// every control that wants it: a slow average to know what the room is doing, a
+// fast follower for the gesture of a phrase, and an onset detector so a clap or
+// a knuckle on the frame can fire something while both hands stay on the keys.
+const ear = { ok: false, level: 0, slow: 0.001, hit: 0, hits: 0, lastHit: 0, denied: "", an: null, buf: null, ctx: null };
+async function askEar() {
+  if (ear.ok) return true;
+  if (!window.isSecureContext) { ear.denied = "NEEDS HTTPS"; motionSheet(); return false; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const C = window.AudioContext || window.webkitAudioContext;
+    ear.ctx = new C(); try { await ear.ctx.resume(); } catch (e) {}
+    const src = ear.ctx.createMediaStreamSource(st);
+    ear.an = ear.ctx.createAnalyser(); ear.an.fftSize = 1024; ear.an.smoothingTimeConstant = 0;
+    src.connect(ear.an); ear.buf = new Float32Array(ear.an.fftSize);
+    ear.ok = true; ear.denied = ""; buzz(12); return true;
+  } catch (e) {
+    ear.denied = e && e.name === "NotAllowedError" ? "NOT ALLOWED" : "NO MIC";
+    toast("MICROPHONE: " + ear.denied); return false;
+  }
+}
+function earTick() {
+  if (!ear.ok) return;
+  ear.an.getFloatTimeDomainData(ear.buf);
+  let s = 0; for (let i = 0; i < ear.buf.length; i++) s += ear.buf[i] * ear.buf[i];
+  const rms = Math.sqrt(s / ear.buf.length);
+  ear.slow += (rms - ear.slow) * 0.015;                                   // the room
+  ear.level += (rms - ear.level) * (rms > ear.level ? 0.5 : 0.07);        // the phrase
+  ear.hit = Math.max(0, ear.hit - 0.06);
+  if (rms > ear.slow * 4 + 0.012 && performance.now() - ear.lastHit > 170) { ear.lastHit = performance.now(); ear.hit = 1; ear.hits++; }
+}
+const earDb = () => 20 * Math.log10(ear.level + 1e-6);
+// how loud is "all the way", by the control's own sensitivity
+const earNorm = w => {
+  const sens = w.sens === undefined ? 0.5 : w.sens;
+  const lo = -70 + sens * 34, hi = lo + 42;
+  return Math.max(0, Math.min(1, (earDb() - lo) / (hi - lo)));
+};
+function earUp(w) {
+  if (w._longed) return;
+  if (w._armed) { w._armed = false; buzz(6); return; }
+  askEar().then(ok => { if (ok) w._armed = true; });
+}
+
+// ---------------- snapshots ----------------
+// A star in a FIELD is a whole patch.  The plugin hands over every parameter it
+// has; a drag between stars moves the continuous ones (a switch halfway between
+// two settings is not a sound), and landing ON a star takes the switches too.
+async function snapshot() { try { const r = await request("snapshot"); if (r.ok) return r.data; } catch (e) {} return null; }
+let lastBulk = 0;
+function sendBulk(snap, withSwitches) {
+  const lines = [];
+  for (const id in snap) {
+    const p = pinfo(id); if (!p) continue;
+    if (!withSwitches && p.kind !== "f") continue;
+    const v = Math.max(0, Math.min(1, snap[id]));
+    if (Math.abs(v - (bulkSent[id] === undefined ? -1 : bulkSent[id])) < 0.0015) continue;
+    bulkSent[id] = v; hold("n:" + id, v, 900);
+    lines.push("setn " + id + " " + v.toFixed(4));
+  }
+  if (!lines.length) return;
+  pendingCmds = pendingCmds.filter(c => !lines.some(l => c.startsWith(l.slice(0, l.lastIndexOf(" ") + 1))));
+  for (const l of lines) pendingCmds.push(l);
+  flush();
+}
+const bulkSent = {};
+// the three nearest stars, weighted by how close they are
+function fieldMix(w, x, y) {
+  const st = w.stars || []; if (!st.length) return null;
+  const d = st.map((s, i) => ({ i, d: Math.hypot(s.x - x, s.y - y) })).sort((a, b) => a.d - b.d).slice(0, 3);
+  let tot = 0; const ws = d.map(k => { const g = 1 / (k.d * k.d + 0.0025); tot += g; return g; });
+  const out = {};
+  d.forEach((k, j) => {
+    const snap = st[k.i].snap || {}, g = ws[j] / tot;
+    for (const id in snap) out[id] = (out[id] || 0) + snap[id] * g;
+  });
+  return { vals: out, near: d[0], weight: ws.map(g => g / tot), order: d.map(k => k.i) };
+}
+
+// ---------------- the new controls, drawn ----------------
+// VERNIER: a dial with no edge.  Circle the middle and the value runs; circle out
+// near the rim and the same turn moves it a twenty-fifth as far, so one finger
+// does both the sweep and the single cent.
+const vernierPer = rad => Math.pow(0.04, Math.max(0.12, rad));
+function drawVernier(cv, v, col, w) {
+  const [g, r] = sized(cv);
+  const cx = r.width / 2, cy = r.height / 2 + 2, R = Math.max(10, Math.min(r.width, r.height) / 2 - 10);
+  for (let k = 1; k <= 3; k++) {
+    g.beginPath(); g.arc(cx, cy, R * k / 3, 0, Math.PI * 2);
+    g.strokeStyle = "rgba(255,255,255," + (k === 3 ? ".10" : ".05") + ")"; g.lineWidth = 1; g.stroke();
+  }
+  g.lineCap = "round"; g.lineWidth = Math.max(3, R * 0.08);
+  g.beginPath(); g.arc(cx, cy, R * 0.72, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 1.5 * v);
+  g.strokeStyle = col; g.stroke();
+  const a = w._a === undefined ? -Math.PI / 2 : w._a, rad = w._r === undefined ? 0.6 : w._r;
+  if (w._on) {
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R * rad, cy + Math.sin(a) * R * rad); g.stroke();
+    g.beginPath(); g.arc(cx + Math.cos(a) * R * rad, cy + Math.sin(a) * R * rad, 6, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+    g.fillStyle = "rgba(220,220,240,.55)"; g.font = "8px ui-sans-serif,sans-serif"; g.textAlign = "center";
+    g.fillText(vernierPer(rad) > 0.4 ? "SWEEP" : vernierPer(rad) > 0.12 ? "FINE" : "FINEST", cx, cy - R - 1);
+  }
+  g.beginPath(); g.arc(cx, cy, 2.5, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+}
+// GESTURE: an XY pad with a memory.  Draw once and lift, and the drawing keeps
+// playing - the loop is as long as the drawing took.  A tap stops and starts it.
+function gesturePhase(w) {
+  if (!w._play || !w.pts || w.pts.length < 2 || !w.len) return null;
+  const rate = w.rate || 1;
+  return ((performance.now() - (w._t0 || 0)) * rate / w.len) % 1;
+}
+function gestureAt(w, ph) {
+  const p = w.pts, n = p.length, t = ph * (n - 1), i = Math.floor(t), f = t - i, j = Math.min(n - 1, i + 1);
+  return [p[i][0] + (p[j][0] - p[i][0]) * f, p[i][1] + (p[j][1] - p[i][1]) * f];
+}
+function drawGesture(cv, w, col) {
+  const [g, r] = sized(cv), p = 12, W = r.width - 2 * p, H = r.height - 2 * p - 10, Y = p + 10;
+  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 1; g.beginPath(); g.rect(p, Y, W, H); g.stroke();
+  const pts = w.pts || [];
+  if (pts.length > 1) {
+    g.beginPath();
+    pts.forEach((q, k) => { const x = p + q[0] * W, y = Y + (1 - q[1]) * H; k ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.strokeStyle = col; g.globalAlpha = w._play ? 0.5 : 0.22; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
+  }
+  const ph = gesturePhase(w);
+  if (ph !== null) {
+    const [vx, vy] = gestureAt(w, ph), x = p + vx * W, y = Y + (1 - vy) * H;
+    g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.fillStyle = col + "33"; g.fill();
+    g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(r.width - 17, 16, 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ph); g.stroke();
+  } else if (w._rec) {
+    g.fillStyle = "#e0607a"; g.beginPath(); g.arc(r.width - 17, 16, 5, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = "rgba(220,220,240,.5)"; g.font = "8px ui-monospace,monospace"; g.textAlign = "center";
+  g.fillText(w._rec ? "RECORDING" : !pts.length ? "DRAW A MOVE, THEN LIFT"
+             : (w.len / 1000 / (w.rate || 1)).toFixed(1) + "s LOOP" + (w._play ? "" : " · STOPPED"), r.width / 2, r.height - 2);
+}
+function gestureDown(e, d, w) {
+  const [x, y] = padXY(e, d, 12, 10);
+  w._down = performance.now(); w._moved = 0;
+  w._rec = true; w._play = false; w._pend = [[x, y, 0]];
+}
+function gestureMove(e, d, w) {
+  if (!w._rec) return;
+  const [x, y] = padXY(e, d, 12, 10), t = performance.now() - w._down;
+  const last = w._pend[w._pend.length - 1];
+  w._moved += Math.abs(x - last[0]) + Math.abs(y - last[1]);
+  if (t - last[2] > 16 && w._pend.length < 400) w._pend.push([x, y, t]);
+  if (w.target) setT(w.target, x);
+  if (w.target2) setT(w.target2, y);
+}
+function gestureUp(w, d) {
+  if (!w._rec) return;
+  w._rec = false;
+  const len = performance.now() - w._down;
+  if (w._moved < 0.08 || len < 220) {               // a tap, not a drawing
+    if (w.pts && w.pts.length > 1) { w._play = !w._play; w._t0 = performance.now(); buzz(8); }
+    w._pend = null; return;
+  }
+  // thin it out to something a design can carry, keeping the shape
+  const src = w._pend, step = Math.max(1, Math.floor(src.length / 160));
+  const out = []; for (let i = 0; i < src.length; i += step) out.push([+src[i][0].toFixed(3), +src[i][1].toFixed(3)]);
+  out.push([+src[src.length - 1][0].toFixed(3), +src[src.length - 1][1].toFixed(3)]);
+  w.pts = out; w.len = Math.round(len); w._play = true; w._t0 = performance.now(); w._pend = null;
+  buzz(14); toast("LOOPING " + (len / 1000).toFixed(1) + "s");
+}
+// ORBIT: a weight on a spring in the middle of the pad.  Flick it and it keeps
+// going - round, or back and forth, or spiralling to rest - and the two
+// parameters follow where it is.  Nothing a mouse can do.
+// The orbit lives in the whole box, not a circle in the middle of it: a wide pad
+// gives the weight a wide room.  Positions are -1..1 on each axis of the box.
+function orbitBox(r) { const l = 12, t = 18, rr = r.width - 12, bb = r.height - 12; return { cx: (l + rr) / 2, cy: (t + bb) / 2, rx: (rr - l) / 2, ry: (bb - t) / 2, l, t, rr, bb }; }
+function drawOrbit(cv, w, col) {
+  const [g, r] = sized(cv), B = orbitBox(r);
+  g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 1;
+  g.beginPath(); g.roundRect(B.l, B.t, B.rr - B.l, B.bb - B.t, 10); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.05)";
+  g.beginPath(); g.moveTo(B.l, B.cy); g.lineTo(B.rr, B.cy); g.moveTo(B.cx, B.t); g.lineTo(B.cx, B.bb); g.stroke();
+  const tr = w._tr || [];
+  if (tr.length > 1) {
+    for (let k = 1; k < tr.length; k++) {
+      g.beginPath(); g.moveTo(B.cx + tr[k - 1][0] * B.rx, B.cy + tr[k - 1][1] * B.ry); g.lineTo(B.cx + tr[k][0] * B.rx, B.cy + tr[k][1] * B.ry);
+      g.strokeStyle = col; g.globalAlpha = 0.05 + 0.35 * (k / tr.length); g.lineWidth = 2; g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  const x = B.cx + (w._x || 0) * B.rx, y = B.cy + (w._y || 0) * B.ry;
+  g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fillStyle = col + "2a"; g.fill();
+  g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fillStyle = col; g.fill();
+  g.fillStyle = "rgba(220,220,240,.5)"; g.font = "8px ui-monospace,monospace"; g.textAlign = "center";
+  const sp = Math.hypot(w._vx || 0, w._vy || 0);
+  g.fillText(sp > 0.02 ? (w.fric === 0 ? "ENDLESS" : "SETTLING") : "FLICK IT  \u00b7  ANYWHERE IN THE BOX", r.width / 2, r.height - 2);
+}
+function orbitTick(w, dt) {
+  const k = (w.speed === undefined ? 1 : w.speed) * 9.0;          // how fast it wants to swing
+  const fr = w.fric === undefined ? 0.12 : w.fric;                 // how fast it gives up
+  if (w._x === undefined) { w._x = 0; w._y = 0; w._vx = 0; w._vy = 0; }
+  if (!w._hold) {
+    w._vx += -k * w._x * dt; w._vy += -k * w._y * dt;
+    const damp = Math.exp(-fr * dt);
+    w._vx *= damp; w._vy *= damp;
+    w._x += w._vx * dt; w._y += w._vy * dt;
+    // the walls of the box: it bounces off them, a little softer each time
+    if (Math.abs(w._x) > 1) { w._x = Math.sign(w._x); w._vx *= -0.8; }
+    if (Math.abs(w._y) > 1) { w._y = Math.sign(w._y); w._vy *= -0.8; }
+  }
+  w._tr = w._tr || []; w._tr.push([w._x, w._y]); if (w._tr.length > 90) w._tr.shift();
+  const moving = w._hold || Math.hypot(w._vx, w._vy) > 0.004 || Math.hypot(w._x, w._y) > 0.004;
+  if (moving) {
+    if (w.target) setT(w.target, 0.5 + w._x * 0.5);
+    if (w.target2) setT(w.target2, 0.5 - w._y * 0.5);
+  }
+}
+function orbitDown(e, d, w) {
+  const [x, y] = padXY(e, d, 12, 6);
+  w._hold = true; w._x = (x - 0.5) * 2; w._y = -(y - 0.5) * 2; w._vx = 0; w._vy = 0;
+  w._hist = [[w._x, w._y, performance.now()]];
+}
+function orbitMove(e, d, w) {
+  if (!w._hold) return;
+  const [x, y] = padXY(e, d, 12, 6);
+  w._x = (x - 0.5) * 2; w._y = -(y - 0.5) * 2;
+  w._hist.push([w._x, w._y, performance.now()]);
+  if (w._hist.length > 6) w._hist.shift();
+}
+function orbitUp(w) {
+  if (!w._hold) return;
+  w._hold = false;
+  const h = w._hist || [];
+  if (h.length > 1) {
+    const a = h[0], b = h[h.length - 1], dt = Math.max(16, b[2] - a[2]) / 1000;
+    w._vx = (b[0] - a[0]) / dt; w._vy = (b[1] - a[1]) / dt;
+    const sp = Math.hypot(w._vx, w._vy); if (sp > 12) { w._vx *= 12 / sp; w._vy *= 12 / sp; }
+  }
+  buzz(10);
+}
+// FIELD: the whole plugin as a place.  Each star is every parameter at once,
+// caught where you were standing; drag the moon and the instrument moves between
+// them by how near it is to each.  Ten knobs under one finger.
+function drawField(cv, w, col) {
+  const [g, r] = sized(cv), p = 14, W = r.width - 2 * p, H = r.height - 2 * p - 12, Y = p + 12;
+  g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 1; g.beginPath(); g.rect(p, Y, W, H); g.stroke();
+  const st = w.stars || [], mx = w._mx === undefined ? 0.5 : w._mx, my = w._my === undefined ? 0.5 : w._my;
+  const mix = fieldMix(w, mx, my);
+  g.font = "8px ui-sans-serif,sans-serif"; g.textAlign = "center";
+  st.forEach((s, i) => {
+    const x = p + s.x * W, y = Y + (1 - s.y) * H;
+    const k = mix ? mix.order.indexOf(i) : -1, wt = k >= 0 ? mix.weight[k] : 0;
+    g.strokeStyle = col; g.globalAlpha = 0.1 + 0.6 * wt; g.lineWidth = 1 + 2 * wt;
+    g.beginPath(); g.moveTo(p + mx * W, Y + (1 - my) * H); g.lineTo(x, y); if (wt > 0.01) g.stroke();
+    g.globalAlpha = 1;
+    g.beginPath(); g.arc(x, y, 4 + 7 * wt, 0, Math.PI * 2); g.fillStyle = col; g.globalAlpha = 0.35 + 0.65 * wt; g.fill(); g.globalAlpha = 1;
+    g.fillStyle = "rgba(220,220,240," + (0.4 + 0.5 * wt) + ")";
+    // a star near the top gets its name underneath, where there is room for it
+    g.fillText((s.n || "").slice(0, 10), x, s.y > 0.86 ? y + 16 + 7 * wt : y - 9 - 7 * wt);
+  });
+  const x = p + mx * W, y = Y + (1 - my) * H;
+  g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+  g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fillStyle = "#07070f"; g.fill();
+  g.fillStyle = "rgba(220,220,240,.5)"; g.font = "8px ui-monospace,monospace";
+  g.fillText(!st.length ? "HOLD ANYWHERE TO CATCH THIS SOUND AS A STAR"
+                        : st.length < 2 ? "ONE STAR · HOLD SOMEWHERE ELSE FOR ANOTHER"
+                        : st.length + " STARS", r.width / 2, r.height - 2);
+}
+let fieldCap = null;
+function fieldDown(e, d, w) {
+  const [x, y] = padXY(e, d, 14, 12);
+  w._mx = x; w._my = y; w._down = performance.now(); w._moved = 0;
+  clearTimeout(d._hold2);
+  fieldCap = { w, x, y };
+  d._hold2 = setTimeout(() => { if (w._moved < 0.02) { w._longed = true; buzz(22); starSheet(); } }, 600);
+  // NOT applied here: putting a finger down is how you catch what is playing
+  // RIGHT NOW as a star, and a field that moved the sound the moment it was
+  // touched could only ever catch itself.
+}
+function fieldMove(e, d, w) {
+  const [x, y] = padXY(e, d, 14, 12);
+  w._moved += Math.abs(x - w._mx) + Math.abs(y - w._my);
+  w._mx = x; w._my = y;
+  // the same threshold both ways: the moment this is a drag it is no longer a
+  // hold, so even a very slow move never catches a star by accident
+  if (w._moved > 0.02) { clearTimeout(d._hold2); fieldApply(w, false); }
+}
+function fieldUp(w, d) {
+  clearTimeout(d._hold2);
+  if (w._longed) { w._longed = false; return; }
+  // landing on a star, not between them: take the switches too
+  const mix = fieldMix(w, w._mx, w._my);
+  if (mix && mix.near.d < 0.07) { sendBulk((w.stars[mix.near.i] || {}).snap || {}, true); buzz(16); toast((w.stars[mix.near.i].n || "STAR").toUpperCase()); }
+}
+function fieldApply(w, withSwitches) {
+  const now = performance.now(); if (now - lastBulk < 40) return; lastBulk = now;
+  const mix = fieldMix(w, w._mx === undefined ? 0.5 : w._mx, w._my === undefined ? 0.5 : w._my);
+  if (mix) sendBulk(mix.vals, withSwitches);
+}
+function starSheet() {
+  if (!fieldCap) return;
+  const w = fieldCap.w, st = w.stars || [];
+  let h = "<h3>A STAR HERE</h3><p>A star holds every parameter the plugin has, exactly as it sounds now. Drag between stars and the whole instrument moves with you.</p>"
+    + "<div class='lbl'>Call it</div><input type='text' id='stIn' maxlength='12' value='" + esc(String.fromCharCode(65 + st.length)) + "'>"
+    + "<div class='row'><div class='btn' data-close>Cancel</div><div class='btn lit' data-snap>Catch this sound</div></div>";
+  if (st.length) h += "<div class='lbl'>Stars</div><div class='list'>" + st.map((s, i) => "<div class='pick' data-snapdel='" + i + "'>" + esc(s.n || "") + " <b>REMOVE</b></div>").join("") + "</div>";
+  sheet(h);
+}
+// EAR: the phone lying on the piano is a microphone.  How loud the room is can
+// drive a parameter, and a clap or a knuckle on the frame can fire an action -
+// both hands stay on the keys.
+function drawEar(cv, w, col) {
+  const [g, r] = sized(cv);
+  const cx = r.width / 2, cy = r.height / 2 + 2, R = Math.max(10, Math.min(r.width, r.height) / 2 - 13);
+  const armed = !!w._armed && ear.ok;
+  g.globalAlpha = armed ? 1 : 0.4;
+  g.lineWidth = Math.max(3, R * 0.1); g.lineCap = "round";
+  g.beginPath(); g.arc(cx, cy, R, Math.PI * 0.75, Math.PI * 2.25); g.strokeStyle = "rgba(255,255,255,.08)"; g.stroke();
+  const v = armed ? earNorm(w) : 0;
+  g.beginPath(); g.arc(cx, cy, R, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 1.5 * v); g.strokeStyle = col; g.stroke();
+  w._h = w._h || [];
+  if (armed) { w._h.push(v); if (w._h.length > 48) w._h.shift(); }
+  g.strokeStyle = col; g.globalAlpha = armed ? 0.3 : 0.12; g.lineWidth = 1;
+  g.beginPath();
+  w._h.forEach((h, k) => { const x = cx - R * 0.62 + (k / 47) * R * 1.24, y = cy + R * 0.42 - h * R * 0.6; k ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke(); g.globalAlpha = armed ? 1 : 0.4;
+  if ((w._flash || 0) > 0) { g.beginPath(); g.arc(cx, cy, R * (0.25 + 0.75 * (1 - w._flash)), 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255," + (w._flash * 0.45) + ")"; g.fill(); }
+  g.globalAlpha = 1; g.fillStyle = "rgba(220,220,240,.5)"; g.font = "9px ui-monospace,monospace"; g.textAlign = "center";
+  g.fillText(!armed ? (ear.denied || "TAP TO LISTEN")
+             : (w.mode || "level") === "hit" ? (w._hits ? w._hits + " HITS" : "CLAP")
+             : Math.round(earDb()) + " dB", cx, r.height - 2);
+}
+function polarAt(e, d) {
+  const cv = d.querySelector("canvas"); if (!cv) return [0, 0.5];
+  const r = cv.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const dx = e.clientX - cx, dy = e.clientY - cy;
+  return [Math.atan2(dy, dx), Math.min(1, Math.hypot(dx, dy) / Math.max(1, Math.min(r.width, r.height) / 2))];
+}
+// what a dead EAR looks like from the inside, same as MOTION
+function earSheet(i) {
+  const w = L.w[i];
+  const row = (k, v, bad) => "<div class='pick'><span>" + esc(k) + "</span><b style='color:" + (bad ? "#e0607a" : "#00C4A8") + "'>" + esc(v) + "</b></div>";
+  let h = "<h3>EAR</h3><div class='list'>"
+    + row("Secure page", window.isSecureContext ? "YES" : "NO - the microphone is blocked", !window.isSecureContext)
+    + row("Microphone", ear.ok ? "listening" : ear.denied || "not asked yet", !ear.ok)
+    + row("Room now", ear.ok ? Math.round(earDb()) + " dB" : "-", false)
+    + row("Hits heard", ear.hits + "", false)
+    + "</div>";
+  h += ear.ok ? "<p>It is hearing the room. Nothing is recorded and nothing leaves the phone - only how loud it is reaches the plugin.</p>"
+              : !window.isSecureContext ? "<p>A browser only hands over the microphone on an <b>https</b> page, and this plugin serves one.</p>"
+              : "<p>The phone refused the microphone. Reload the page and allow it, or check this site's settings in your browser.</p>";
+  h += "<div class='grid2'>"
+     + (!window.isSecureContext && S && S.secure ? "<div class='btn lit' data-secure>Open the secure page</div>" : "<div class='btn' data-earcal>Ask again</div>")
+     + "</div><div class='row'><div class='btn lit' data-close>Close</div></div>";
+  sheet(h);
+}
+function padXY(e, d, p, top) {
+  const cv = d.querySelector("canvas"); if (!cv) return [0.5, 0.5];
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left - p) / Math.max(1, r.width - 2 * p);
+  const y = 1 - (e.clientY - r.top - p - top) / Math.max(1, r.height - 2 * p - top);
+  return [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))];
+}
+
+const bipolar = id => { if (isMac(id)) return false; const p = pinfo(id); return !!(p && p.bi); };
+let frameT = 0;
+function frame() {
+  motion.shock *= 0.86;
+  const nowT = performance.now(), dt = Math.min(0.05, (nowT - (frameT || nowT)) / 1000); frameT = nowT;
+  earTick();
+  {
+    const t = performance.now();
+    if (t - motion._t > 500) { motion.hz = (motion.events - motion._n) * 1000 / (t - motion._t); motion._n = motion.events; motion._t = t; }
+  }
+  if (L) box.querySelectorAll(".w").forEach(d => {
+    const w = L.w[+d.dataset.i]; if (!w) return;
+    const col = COLS[w.color || 0], cv = d.querySelector("canvas"), vl = d.querySelector(".val");
+    if (w.type === "knob" && cv) { drawKnob(cv, nv(w.target), col, bipolar(w.target)); vl.textContent = txt(w.target); }
+    else if (w.type === "fader" && cv) { drawFader(cv, nv(w.target), col, w.h >= w.w); vl.textContent = txt(w.target); }
+    else if (w.type === "xy" && cv) { drawXY(cv, nv(w.target), w.target2 ? nv(w.target2) : 0.5, col); vl.textContent = txt2(w.target, w.target2); }
+    else if (w.type === "tilt" && cv) {
+      const z = w._z || { p: 0, r: 0, y: 0 };
+      // twist: the lean's range x3 either way is the whole range
+      const [vx, vy, vz] = tiltVals(w);
+      // HOLD: a second tap keeps the values where they are and stops listening;
+      // a finger on the pad wins over the lean while it is down
+      if (w._armed && motion.live && !w._hand) {
+        if (w.target) setT(w.target, vx);
+        if (w.target2) setT(w.target2, vy);
+        if (w.target3) setT(w.target3, vz);
+      }
+      const live = w._armed && motion.live && !w._hand;
+      drawTilt(cv, live ? vx : nv(w.target), live ? vy : (w.target2 ? nv(w.target2) : 0.5),
+               col, !!w._armed,
+               w._armed ? (motion.live ? (Math.round(motion.roll - z.r) + "\u00b0 / " + Math.round(motion.pitch - z.p) + "\u00b0"
+                                          + (w.target3 ? " / " + Math.round(motion.yaw - (z.y || 0)) + "\u00b0 twist" : ""))
+                                       : motion.denied || "WAITING FOR THE SENSOR")
+                        : (motion.denied || "DRAG TO SET  \u00b7  TAP TO ARM"),
+               w.target3 ? (live ? vz : nv(w.target3)) : null,
+               [nameOf(w.target), w.target2 ? nameOf(w.target2) : "", w.target3 ? nameOf(w.target3) : ""]);
+      d.classList.toggle("armed", !!w._armed);
+      const a = d.querySelector(".arm"); if (a) a.textContent = w._armed ? "ARMED" : "TAP TO ARM";
+      vl.textContent = txt2(w.target, w.target2) + (w.target3 && txt(w.target3) ? "  \u00b7  " + txt(w.target3) : "");
+    }
+    else if (w.type === "knock" && cv) {
+      const thr = 1.2 + (1 - (w.sens === undefined ? 0.5 : w.sens)) * 6;
+      w._flash = Math.max(0, (w._flash || 0) - 0.05);
+      if (w._armed && motion.live && motion.shock > thr && performance.now() - (w._last || 0) > 220) {
+        w._last = performance.now(); w._flash = 1; w._hits = (w._hits || 0) + 1;
+        if (w.target && w.target.startsWith("act:")) cmd("act " + w.target.slice(4) + " 1");
+        else if (w.target) sendN(w.target, nv(w.target) > 0.5 ? 0 : 1);
+        buzz(14);
+      }
+      drawKnock(cv, w._armed && motion.live ? motion.shock : 0, thr, col, !!w._armed, w._flash || 0,
+                w._armed ? (motion.live ? (w._hits ? w._hits + "" : "") : motion.denied || "WAITING") : "");
+      d.classList.toggle("armed", !!w._armed);
+      d.classList.toggle("hit", (w._flash || 0) > 0.5);
+      const a = d.querySelector(".arm"); if (a) a.textContent = w._armed ? "ARMED" : "TAP TO ARM";
+      vl.textContent = "";
+    }
+    else if (w.type === "pad4" && cv) {
+      const px = w._px === undefined ? 0.5 : w._px, py = w._py === undefined ? 0.5 : w._py;
+      const names = [nameOf(w.target), nameOf(w.target2), nameOf(w.target3), nameOf(w.target4)];
+      drawPad4(cv, px, py, col, names, padWeights(px, py));
+      vl.textContent = "";
+    }
+    else if (w.type === "vernier" && cv) {
+      drawVernier(cv, nv(w.target), col, w);
+      vl.textContent = txt(w.target);
+    }
+    else if (w.type === "gesture" && cv) {
+      const ph = gesturePhase(w);
+      if (ph !== null) { const [gx, gy] = gestureAt(w, ph); if (w.target) setT(w.target, gx); if (w.target2) setT(w.target2, gy); }
+      drawGesture(cv, w, col);
+      vl.textContent = txt2(w.target, w.target2);
+    }
+    else if (w.type === "orbit" && cv) {
+      orbitTick(w, dt); drawOrbit(cv, w, col);
+      vl.textContent = txt2(w.target, w.target2);
+    }
+    else if (w.type === "field" && cv) { drawField(cv, w, col); vl.textContent = (w.stars || []).length ? "" : ""; }
+    else if (w.type === "ear" && cv) {
+      w._flash = Math.max(0, (w._flash || 0) - 0.05);
+      const md = w.mode || "level";
+      if (w._armed && ear.ok) {
+        if (md !== "hit" && w.target) setT(w.target, earNorm(w));
+        if (md !== "level" && ear.hits !== w._seen) {
+          w._seen = ear.hits; w._hits = (w._hits || 0) + 1; w._flash = 1;
+          const t2 = md === "hit" ? w.target : w.target2;
+          if (t2 && t2.startsWith("act:")) cmd("act " + t2.slice(4) + " 1");
+          else if (t2) sendN(t2, nv(t2) > 0.5 ? 0 : 1);
+          buzz(12);
+        } else w._seen = ear.hits;
+      }
+      drawEar(cv, w, col);
+      d.classList.toggle("armed", !!w._armed);
+      d.classList.toggle("hit", (w._flash || 0) > 0.5);
+      const a = d.querySelector(".arm"); if (a) a.textContent = w._armed ? "LISTENING" : "TAP TO LISTEN";
+      vl.textContent = md !== "hit" ? txt(w.target) : "";
+    }
+    else if (w.type === "bank") {
+      d.querySelectorAll(".br").forEach(row => {
+        const id = (w.ids || [])[+row.dataset.k]; if (!id) return;
+        const v = nv(id), p = pinfo(id), bi = bipolar(id), isB = !!(p && p.kind === "b");
+        const l0 = bi ? Math.min(v, 0.5) : 0, w0 = isB ? (v > 0.5 ? 1 : 0) : bi ? Math.abs(v - 0.5) : v;
+        const key = l0.toFixed(3) + "/" + w0.toFixed(3);
+        if (row._k !== key) { row._k = key; const f = row.firstChild; f.style.left = (l0 * 100) + "%"; f.style.width = (w0 * 100) + "%"; row.style.setProperty("--x", "calc(" + (v * 100) + "% - " + (v * 2) + "px)"); }
+        row.classList.toggle("isb", isB); row.classList.toggle("on", isB && v > 0.5);
+        const tv = isB ? (v > 0.5 ? "ON" : "OFF") : txt(id), bv = row.lastChild;
+        if (bv.textContent !== tv) bv.textContent = tv;
+      });
+    }
+    else if (w.type === "button") {
+      const on = w.target && !w.target.startsWith("act:") && nv(w.target) > 0.5;
+      d.classList.toggle("on", on); d.style.background = on ? col : ""; d.style.borderColor = col + (on ? "" : "66");
+      const sm = d.querySelector("small"); if (sm) sm.textContent = w.target && !w.target.startsWith("act:") && valOf(w.target) ? valOf(w.target)[1] : "";
+    }
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------------- playing ----------------
+function hookWidget(d, w, i) {
+  let start = null, moved = false, startV = 0, mode = "";
+  d.addEventListener("pointerdown", e => {
+    try { d.setPointerCapture(e.pointerId); } catch (x) {}
+    moved = false; start = { x: e.clientX, y: e.clientY, w: { ...w } };
+    if (editing) { mode = e.target.classList.contains("rz") ? "resize" : "move"; return; }
+    mode = "play";
+    if (w.type === "button") return pressButton(w, d, true);
+    if (w.type === "bank") { mode = "bank"; bankDown(e, d, w); return; }
+    if (w.type === "tilt") {
+      const tz = e.target.closest && e.target.closest("[data-tz]");
+      if (tz) {
+        start = null; mode = ""; buzz(10);
+        if (tz.dataset.tz === "zero") { tiltZero(w, false); toast("ZERO \u00b7 THE WAY IT LIES NOW IS THE MIDDLE"); }
+        else tiltSheet(i);
+        return;
+      }
+    }
+    if (w.type === "tilt" || w.type === "knock") {
+      // Arming happens on the way UP, because the tap is what asks iOS for the
+      // sensors and it is also what says "from here": a tilt control zeroes
+      // itself on however the device is lying at that moment, so it can be
+      // propped at any angle.  HOLD the control instead and it reports on
+      // itself - which step of the permission failed, and what is arriving.
+      mode = "sensor"; w._longed = false;
+      clearTimeout(d._hold);
+      // (a tilt's report is in TUNE: holding a tilt is how a slow drag starts)
+      if (w.type === "knock") d._hold = setTimeout(() => { w._longed = true; buzz(20); motionSheet(); }, 550);
+      return;
+    }
+    if (w.type === "pad4") { playAt(e, d, w); return; }
+    if (w.type === "ear") { mode = "play"; w._longed = false; clearTimeout(d._hold); d._hold = setTimeout(() => { w._longed = true; buzz(20); earSheet(i); }, 600); return; }
+    if (w.type === "gesture") { mode = "play"; gestureDown(e, d, w); return; }
+    if (w.type === "orbit") { mode = "play"; orbitDown(e, d, w); return; }
+    if (w.type === "field") { mode = "play"; fieldDown(e, d, w); return; }
+    if (w.type === "vernier") { mode = "play"; const [a, rr] = polarAt(e, d); w._a = a; w._r = rr; w._on = true; return; }
+    if (!w.target) return;
+    const now = performance.now();
+    if (now - (d._tap || 0) < 330) {     // double-tap: the parameter's own default
+      for (const t of [w.target, w.target2, w.target3]) {
+        if (isMac(t)) { const m = macOf(t); if (m) setT(t, m.def || 0); }
+        else if (t && pinfo(t)) sendN(t, pinfo(t).def);
+      }
+      buzz(); d._tap = 0; mode = ""; return;
+    }
+    d._tap = now;
+    startV = nv(w.target);
+    if (w.type !== "knob") playAt(e, d, w);
+  });
+  d.addEventListener("pointermove", e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    if (mode === "bank") return bankMove(e, d, w);
+    if (mode === "sensor" && w.type === "tilt" && moved) {
+      // by hand: the pad is an XY pad under a finger, armed or not
+      clearTimeout(d._hold); w._hand = true;
+      const [x, y] = padXY(e, d, 16, 10);
+      tiltHand(w, 0, x); if (w.target2) tiltHand(w, 1, y);
+      return;
+    }
+    if (mode === "play" && w.type === "gesture") gestureMove(e, d, w);
+    else if (mode === "play" && w.type === "orbit") orbitMove(e, d, w);
+    else if (mode === "play" && w.type === "field") fieldMove(e, d, w);
+    else if (mode === "play" && w.type === "vernier") {
+      const [a, rr] = polarAt(e, d);
+      let da = a - w._a; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+      w._a = a; w._r = rr;
+      if (w.target) setT(w.target, nv(w.target) + (da / (Math.PI * 2)) * vernierPer(rr));
+    }
+    else if (mode === "play" && (w.target || w.type === "pad4")) {
+      if (w.type === "knob") setT(w.target, startV + (dx - dy) / 220);
+      else if (w.type === "tilt" || w.type === "knock" || w.type === "ear") {}
+      else if (w.type !== "button") playAt(e, d, w);
+    } else if (mode === "move" || mode === "resize") {
+      const r = box.getBoundingClientRect(), cw = (r.width - 20) / L.cols, ch = (r.height - 20) / rowsNow();
+      const cx = Math.round(dx / cw), cy = Math.round(dy / ch);
+      if (mode === "move") { w.x = Math.max(0, Math.min(L.cols - w.w, start.w.x + cx)); w.y = Math.max(0, Math.min(rowsNow() - w.h, start.w.y + cy)); }
+      else { w.w = Math.max(1, Math.min(L.cols - w.x, start.w.w + cx)); w.h = Math.max(1, Math.min(rowsNow() - w.y, start.w.h + cy)); }
+      d.style.gridColumn = (w.x + 1) + " / span " + w.w; d.style.gridRow = (w.y + 1) + " / span " + w.h;
+    }
+  });
+  const up = () => {
+    if (!start) return;
+    clearTimeout(d._hold);
+    if (editing) { sel = i; render(); if (!moved) widgetSheet(i); }
+    else if (mode === "sensor" && !w._longed && !moved) {
+      if (w._armed) { w._armed = false; buzz(6); }
+      else askMotion().then(ok => { if (ok) {
+        // from the way it lies and from the values as they are: arming never jumps
+        if (w.type === "tilt") tiltZero(w, false);
+        w._armed = true; buzz(12);
+      } });
+    }
+    else if (mode === "bank") bankUp(w, d);
+    else if (mode === "play" && w.type === "button") pressButton(w, d, false);
+    else if (mode === "play" && w.type === "ear") earUp(w);
+    else if (mode === "play" && w.type === "gesture") gestureUp(w, d);
+    else if (mode === "play" && w.type === "orbit") orbitUp(w, d);
+    else if (mode === "play" && w.type === "field") fieldUp(w, d);
+    if (w.type === "vernier") w._on = false;
+    if (w.type === "tilt") w._hand = false;
+    start = null; mode = "";
+  };
+  d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up);
+}
+function playAt(e, d, w) {
+  const cv = d.querySelector("canvas"); if (!cv) return;
+  const r = cv.getBoundingClientRect();
+  if (w.type === "fader") setT(w.target, w.h >= w.w ? 1 - (e.clientY - r.top - 24) / (r.height - 34) : (e.clientX - r.left - 10) / (r.width - 20));
+  else if (w.type === "xy") {
+    const p = 14; setT(w.target, (e.clientX - r.left - p) / (r.width - 2 * p));
+    if (w.target2) setT(w.target2, 1 - (e.clientY - r.top - p - 10) / (r.height - 2 * p - 10));
+  }
+  else if (w.type === "pad4") {
+    const p = 18;
+    const x = Math.max(0, Math.min(1, (e.clientX - r.left - p) / (r.width - 2 * p)));
+    const y = Math.max(0, Math.min(1, 1 - (e.clientY - r.top - p - 12) / (r.height - 2 * p - 12)));
+    w._px = x; w._py = y;
+    const ws = padWeights(x, y), ts = [w.target, w.target2, w.target3, w.target4];
+    // the four weights always add up to one, so the instrument never gets
+    // louder or quieter as you move - only differently balanced
+    for (let k = 0; k < 4; k++) if (ts[k]) setT(ts[k], ws[k]);
+  }
+}
+function pressButton(w, d, down) {
+  if (!w.target) return;
+  d.classList.toggle("down", down);
+  if (w.target.startsWith("act:")) {
+    const a = acts().find(a => a.id === w.target.slice(4));
+    if (down || (a && a.m)) cmd("act " + w.target.slice(4) + (down ? " 1" : " 0"));
+    if (down) buzz();
+    return;
+  }
+  if ((w.mode || "toggle") === "momentary") sendN(w.target, down ? 1 : 0);
+  else if (down) sendN(w.target, nv(w.target) > 0.5 ? 0 : 1);
+  if (down) buzz();
+}
+
+// ---------------- editing ----------------
+function startEdit() { editing = true; sel = -1; document.body.classList.add("editing"); render(); }
+document.getElementById("eDone").addEventListener("click", async () => { editing = false; sel = -1; document.body.classList.remove("editing"); render(); await save(); });
+document.getElementById("eName").addEventListener("click", () => nameSheet("rename"));
+document.getElementById("eGrid").addEventListener("click", () => sheet("<h3>GRID</h3><p>How many cells across and down. Controls snap to them; the grid stretches to fit any screen.</p>"
+  + "<div class='grid2'><div><div class='lbl'>Across</div><input type='text' inputmode='numeric' id='gC' value='" + L.cols + "'></div><div><div class='lbl'>Down</div><input type='text' inputmode='numeric' id='gR' value='" + rowsNow() + "'></div></div>"
+  + "<div class='row'><div class='btn' data-close>Cancel</div><div class='btn lit' data-gridok>Set</div></div>"));
+document.getElementById("eAdd").addEventListener("click", () => sheet("<h3>ADD A CONTROL</h3><div class='grid2'>"
+  + "<div class='btn' data-add='knob'>Knob<small>drag up to turn</small></div><div class='btn' data-add='fader'>Fader<small>slide</small></div>"
+  + "<div class='btn' data-add='xy'>XY pad<small>two at once</small></div><div class='btn' data-add='button'>Button<small>tap or hold</small></div>"
+  + "<div class='btn' data-add='pad4'>Morph pad<small>four at the corners</small></div><div class='btn' data-add='tilt'>Tilt<small>lean the device</small></div>"
+  + "<div class='btn' data-add='knock'>Knock<small>hit the thing it rests on</small></div>"
+  + "<div class='btn' data-add='bank'>Bank<small>a bar for each of many values</small></div>"
+  + "<div class='btn' data-add='vernier'>Vernier<small>a dial with no edge</small></div>"
+  + "<div class='btn' data-add='gesture'>Gesture<small>draw a move, it loops</small></div>"
+  + "<div class='btn' data-add='orbit'>Orbit<small>flick a weight, it keeps going</small></div>"
+  + "<div class='btn' data-add='field'>Field<small>whole patches as stars</small></div>"
+  + "<div class='btn' data-add='ear'>Ear<small>the microphone hears the room</small></div>"
+  + "</div><div class='row'><div class='btn' data-close>Cancel</div></div>"));
+document.getElementById("ePages").addEventListener("click", () => {
+  const n = pageCount();
+  sheet("<h3>PAGES</h3><p>Pages hold different sets of controls. Swipe across the controls to change page, or tap a name.</p>"
+    + "<div class='lbl'>This page's name</div><input type='text' id='pgIn' maxlength='18' value='" + esc(pageNames() ? pageNames()[page] : "MAIN") + "'>"
+    + "<div class='grid2'><div class='btn' data-pgadd>Add a page</div><div class='btn' data-pgdel>Remove this page</div></div>"
+    + "<div class='row'><div class='btn' data-close>Cancel</div><div class='btn lit' data-pgok>Done</div></div>");
+});
+function freeSpot(w, h) {
+  const used = (x, y) => L.w.some(o => onPage(o) && x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y);
+  for (let y = 0; y + h <= rowsNow(); y++) for (let x = 0; x + w <= L.cols; x++) if (!used(x, y)) return [x, y];
+  return [0, 0];
+}
+async function addWidget(type) {
+  if (!params) await loadParams();
+  let [w, h] = SIZES[type]; w = Math.min(w, L.cols); h = Math.min(h, rowsNow());
+  const [x, y] = freeSpot(w, h);
+  L.w.push({ type, x, y, w, h, target: "", color: L.w.length % COLS.length, p: page });
+  sel = L.w.length - 1; render(); targetSheet(sel, 0);
+}
+function widgetSheet(i) {
+  sel = i; const w = L.w[i];
+  let h = "<h3>" + w.type.toUpperCase() + "</h3>";
+  const corner = ["Top left", "Top right", "Bottom left", "Bottom right"];
+  const twoD = ["xy", "tilt", "gesture", "orbit"].includes(w.type);
+  const first = w.type === "tilt" ? "Lean left – right"
+              : w.type === "knock" ? "What a knock does"
+              : w.type === "ear" ? ((w.mode || "level") === "hit" ? "What a clap does" : "What the room's loudness moves")
+              : twoD ? "Left – right" : w.type === "pad4" ? corner[0] : "Controls";
+  if (w.type === "bank") {
+    h += "<div class='lbl'>Its values, top to bottom</div><div class='list'>"
+       + (w.ids || []).map((id, k) => "<div class='pick'>" + esc(nameOf(id)) + " <b data-bdel='" + k + "'>REMOVE</b></div>").join("")
+       + "</div><div class='tgt' data-tgt><span>Add a value</span><b>CHOOSE</b></div>"
+       + "<p>Slide along a bar to set it (hold still first for fine). Run a finger down across the bars to draw them all at once. Tap a switch to flip it, a choice to step it; double-tap for the default.</p>";
+  }
+  else if (w.type !== "field")
+    h += "<div class='lbl'>" + first + "</div><div class='tgt' data-tgt><span>" + esc(nameOf(w.target)) + "</span><b>CHOOSE</b></div>";
+  if (twoD)
+    h += "<div class='lbl'>" + (w.type === "tilt" ? "Lean back – forward" : "Down – up") + "</div><div class='tgt' data-tgt2><span>" + esc(nameOf(w.target2)) + "</span><b>CHOOSE</b></div>";
+  if (w.type === "pad4")
+    h += "<div class='lbl'>" + corner[1] + "</div><div class='tgt' data-tgt2><span>" + esc(nameOf(w.target2)) + "</span><b>CHOOSE</b></div>"
+       + "<div class='lbl'>" + corner[2] + "</div><div class='tgt' data-tgt3><span>" + esc(nameOf(w.target3)) + "</span><b>CHOOSE</b></div>"
+       + "<div class='lbl'>" + corner[3] + "</div><div class='tgt' data-tgt4><span>" + esc(nameOf(w.target4)) + "</span><b>CHOOSE</b></div>";
+  if (w.type === "tilt")
+    h += "<div class='lbl'>Twist (turn it flat, like a dial)</div><div class='tgt' data-tgt3><span>" + esc(w.target3 ? nameOf(w.target3) : "nothing") + "</span><b>CHOOSE</b></div>";
+  {
+    const mine = [w.target, w.target2, w.target3, w.target4].filter(t => isMac(t) && macOf(t));
+    if (mine.length)
+      h += "<div class='lbl'>Macros on this control</div><div class='grid2'>" + mine.map(t => "<div class='btn' data-macedit='" + esc(t.slice(4)) + "'>" + esc(t.slice(4)) + "<small>" + (macOf(t).map || []).length + " PARAMETERS \u00b7 EDIT</small></div>").join("") + "</div>";
+  }
+  if (w.type === "tilt")
+    h += "<div class='lbl'>How far you have to lean</div><div class='grid2' style='grid-template-columns:repeat(3,1fr)'>"
+       + [15, 35, 60].map(r2 => "<div class='btn" + ((w.range || 35) === r2 ? " lit" : "") + "' data-range='" + r2 + "'>" + r2 + "&deg;</div>").join("") + "</div>";
+  const picks = (key, now, list) => "<div class='grid2' style='grid-template-columns:repeat(" + list.length + ",1fr)'>"
+    + list.map(o => "<div class='btn" + (Math.abs(now - o[0]) < 0.001 ? " lit" : "") + "' data-opt='" + key + "=" + o[0] + "'>" + o[1] + "</div>").join("") + "</div>";
+  if (w.type === "gesture") {
+    h += "<div class='lbl'>How fast the loop runs</div>" + picks("rate", w.rate === undefined ? 1 : w.rate, [[0.25, "\u00bc\u00d7"], [0.5, "\u00bd\u00d7"], [1, "1\u00d7"], [2, "2\u00d7"], [4, "4\u00d7"]]);
+    if (w.pts && w.pts.length) h += "<div class='row'><div class='btn' data-gclear>Forget the move (" + (w.len / 1000).toFixed(1) + "s)</div></div>";
+    else h += "<p>Draw a move with one finger and lift: it keeps playing, as long as the drawing took. A tap stops and starts it.</p>";
+  }
+  if (w.type === "orbit") {
+    h += "<div class='lbl'>How fast it swings</div>" + picks("speed", w.speed === undefined ? 1 : w.speed, [[0.15, "SLOW"], [0.5, "EASY"], [1, "MID"], [3, "FAST"]]);
+    h += "<div class='lbl'>How long it keeps going</div>" + picks("fric", w.fric === undefined ? 0.12 : w.fric, [[0, "FOR EVER"], [0.12, "SETTLES"], [0.6, "SHORT"]]);
+    h += "<p>Flick the weight. It orbits on a spring to the middle, and the two parameters follow where it is.</p>";
+  }
+  if (w.type === "ear") {
+    h += "<div class='lbl'>What it listens for</div><div class='grid2'>"
+       + "<div class='btn" + ((w.mode || "level") === "level" ? " lit" : "") + "' data-opt='mode=level'>How loud<small>follows the room</small></div>"
+       + "<div class='btn" + (w.mode === "hit" ? " lit" : "") + "' data-opt='mode=hit'>A clap<small>fires something</small></div></div>";
+    h += "<div class='lbl'>How quiet a room counts as loud</div>" + picks("sens", w.sens === undefined ? 0.5 : w.sens, [[0.85, "QUIET"], [0.5, "NORMAL"], [0.15, "LOUD"]]);
+  }
+  if (w.type === "vernier")
+    h += "<p>Circle the middle and the value sweeps; circle out near the rim and the same turn moves it a twenty-fifth as far. One finger, coarse and single-cent.</p>";
+  if (w.type === "field") {
+    const st = w.stars || [];
+    h += "<div class='lbl'>Stars</div>" + (st.length ? "<div class='list'>" + st.map(x2 => "<div class='pick'>" + esc(x2.n || "") + " <b>" + Object.keys(x2.snap || {}).length + " PARAMETERS</b></div>").join("") + "</div>"
+         : "<p>Hold a finger anywhere on the field to catch the whole plugin as a star. Then move somewhere, catch another, and drag between them.</p>");
+  }
+  if (w.type === "knock")
+    h += "<div class='lbl'>How hard a knock has to be</div><div class='grid2' style='grid-template-columns:repeat(3,1fr)'>"
+       + [["0.85", "Light"], ["0.5", "Normal"], ["0.15", "Firm"]].map(x2 => "<div class='btn" + (Math.abs((w.sens === undefined ? 0.5 : w.sens) - (+x2[0])) < 0.01 ? " lit" : "") + "' data-sens='" + x2[0] + "'>" + x2[1] + "</div>").join("") + "</div>";
+  if (pageCount() > 1)
+    h += "<div class='lbl'>Page</div><div class='grid2' style='grid-template-columns:repeat(" + Math.min(4, pageCount()) + ",1fr)'>"
+       + pageNames().map((n, k) => "<div class='btn" + ((w.p || 0) === k ? " lit" : "") + "' data-wpage='" + k + "'>" + esc(n) + "</div>").join("") + "</div>";
+  if (w.type === "button" && w.target && !w.target.startsWith("act:"))
+    h += "<div class='lbl'>Button</div><div class='grid2'><div class='btn" + ((w.mode || "toggle") === "toggle" ? " lit" : "") + "' data-mode='toggle'>Toggle</div><div class='btn" + (w.mode === "momentary" ? " lit" : "") + "' data-mode='momentary'>While held</div></div>";
+  h += "<div class='lbl'>Label (empty = the parameter's own name)</div><input type='text' id='wlIn' maxlength='28' value='" + esc(w.label || "") + "'>";
+  h += "<div class='lbl'>Colour</div><div class='grid2' style='grid-template-columns:repeat(6,1fr)'>" + COLS.map((c, k) => "<div class='sw" + ((w.color || 0) === k ? " on" : "") + "' style='background:" + c + "' data-col='" + k + "'></div>").join("") + "</div>";
+  h += "<div class='row'><div class='btn' data-wdel>Remove</div><div class='btn lit' data-wok>Done</div></div>";
+  sheet(h);
+}
+async function targetSheet(i, k) {
+  await loadParams();     // names can change with what the plugin is doing
+  const w = L.w[i], buttons = w.type === "button" || w.type === "knock" || (w.type === "ear" && (w.mode === "hit" ? k === 0 : k === 1));
+  const heads = ["WHAT IT CONTROLS", "DOWN – UP", w.type === "tilt" ? "TWIST" : "BOTTOM LEFT", "BOTTOM RIGHT"];
+  sheet("<h3>" + (buttons && !k ? "WHAT IT DOES" : w.type === "pad4" ? ["TOP LEFT", "TOP RIGHT", "BOTTOM LEFT", "BOTTOM RIGHT"][k] : heads[k] || heads[0]) + "</h3><input type='search' id='tq' placeholder='Search…'><div class='list' id='tl'></div><div class='row'><div class='btn' data-close>Cancel</div></div>");
+  const list = document.getElementById("tl"), q = document.getElementById("tq");
+  const fill = () => {
+    const f = q.value.trim().toUpperCase(); let out = "", grp = "";
+    const row = (t, name, tag) => "<div class='pick' data-pickt='" + esc(t) + "' data-slot='" + i + ":" + k + "'>" + esc(name) + " <b>" + esc(tag) + "</b></div>";
+    if (buttons && !k) { const a = acts().filter(a => !f || a.label.toUpperCase().includes(f)); if (a.length) { out += "<div class='grp'>ACTIONS</div>"; for (const x of a) out += row("act:" + x.id, x.label, x.m ? "HOLD" : ""); } }
+    if (!buttons || k) {
+      // macros first: one control, several parameters
+      const ms = allMacros().filter(m => !f || m.name.includes(f));
+      out += "<div class='grp'>MACROS \u00b7 SEVERAL AT ONCE</div>";
+      for (const m of ms) out += row("mac:" + m.name, m.name, (m.map || []).length + (m.own ? " \u00b7 PLUGIN" : " \u00b7 YOURS"));
+      out += "<div class='pick' data-macnew='" + i + ":" + k + "'>+ Make a macro <b>NEW</b></div>";
+      if (w.type === "tilt" && k === 2) out += row("", "Nothing", "");
+    }
+    // each section once, in the order it first appears
+    const order = []; for (const p of params || []) if (!order.includes(p.group)) order.push(p.group);
+    const sorted = (params || []).slice().sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    for (const p of sorted) {
+      if (buttons && !k && p.kind !== "b") continue;
+      if (!buttons && p.kind === "b" && w.type !== "bank") continue;
+      if (f && !(p.name.toUpperCase().includes(f) || p.group.toUpperCase().includes(f))) continue;
+      if (p.group !== grp) { grp = p.group; out += "<div class='grp'>" + esc(grp) + "</div>"; }
+      out += row(p.id, p.name, p.kind === "c" ? "CHOICE" : "");
+    }
+    list.innerHTML = out || "<p>Nothing by that name.</p>";
+  };
+  q.addEventListener("input", fill); fill();
+}
+// ---------------- the bank: many values, one finger ----------------
+// A page of twelve knobs on a phone is twelve small targets.  A bank is a bar the
+// width of the screen for each value, coloured by family (BEAM A, BEAM B...):
+// slide ALONG a bar to set it (hold still first for fine), run a finger DOWN across
+// the bars to draw them all at once, tap a switch or a choice, double-tap a default.
+const familyOf = n => { const s = String(n).trim().split(/\s+/); return s.length > 1 ? s.slice(0, -1).join(" ") : ""; };
+function bankHtml(w) {
+  const ids = w.ids || [], names = ids.map(nameOf), fam = names.map(familyOf), cnt = {};
+  fam.forEach(f => { if (f) cnt[f] = (cnt[f] || 0) + 1; });
+  let h = "<div class='bank'>", ci = (w.color || 0) - 1, last = null;
+  ids.forEach((id, k) => {
+    const f = cnt[fam[k]] > 1 ? fam[k] : "";
+    const fresh = f === "" || f !== last;
+    if (fresh) ci++;
+    last = f;
+    const nm = f ? "<i>" + esc(f) + "</i>" + esc(names[k].slice(f.length).trim()) : esc(names[k]);
+    h += "<div class='br" + (fresh && k > 0 && f ? " gs" : "") + "' data-k='" + k + "' style='--c:" + COLS[ci % COLS.length] + "'><div class='bf'></div><span class='bn'>" + nm + "</span><span class='bv'></span></div>";
+  });
+  return h + "</div>";
+}
+function bankRowAt(d, y) {
+  for (const r of d.querySelectorAll(".br")) { const b = r.getBoundingClientRect(); if (y >= b.top - 3 && y <= b.bottom + 3) return r; }
+  return null;
+}
+function bankDown(e, d, w) {
+  d._bk = null;
+  if (e.clientX < 16 || e.clientX > innerWidth - 16) return;          // the screen's edges turn the page
+  const row = (e.target.closest && e.target.closest(".br")) || bankRowAt(d, e.clientY); if (!row) return;
+  const k = +row.dataset.k, id = (w.ids || [])[k], p = pinfo(id), now = performance.now();
+  const plain = isMac(id) || !p || p.kind === "f";
+  if (plain && d._bkTap && d._bkTap.k === k && now - d._bkTap.t < 330) {
+    if (isMac(id)) { const m = macOf(id); if (m) setT(id, m.def || 0); } else if (p) sendN(id, p.def);
+    buzz(); d._bkTap = null; return;
+  }
+  d._bkTap = { k, t: now };
+  d._bk = { k, id, row, x0: e.clientX, y0: e.clientY, v0: nv(id), t0: now, how: "" };
+}
+function bankMove(e, d, w) {
+  const b = d._bk; if (!b) return;
+  const dx = e.clientX - b.x0, dy = e.clientY - b.y0;
+  if (!b.how) {
+    if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+    // the way the finger sets off decides: along a bar slides it, across the bars draws them
+    b.how = Math.abs(dy) > Math.abs(dx) * 1.2 ? "draw" : "slide";
+    b.fine = b.how === "slide" && performance.now() - b.t0 > 450;
+    if (b.how === "slide") { b.x0 = e.clientX; b.v0 = nv(b.id); }
+    d._bkTap = null;
+    if (b.fine) { b.row.classList.add("fine"); buzz(8); }
+  }
+  if (b.how === "slide") {
+    const p = pinfo(b.id); if (p && p.kind === "b") return;
+    const r = b.row.getBoundingClientRect();
+    setT(b.id, b.v0 + (e.clientX - b.x0) / Math.max(60, r.width) * (b.fine ? 0.15 : 1));
+  } else {
+    // every bar the finger crossed since the last event, each at the x where it
+    // crossed that bar's middle - a fast stroke must not skip any
+    const from = b.pt || [b.x0, b.y0], to = [e.clientX, e.clientY];
+    b.pt = to;
+    const lo = Math.min(from[1], to[1]), hi = Math.max(from[1], to[1]);
+    for (const row of d.querySelectorAll(".br")) {
+      const r = row.getBoundingClientRect(), mid = (r.top + r.bottom) / 2;
+      const here = row === bankRowAt(d, to[1]);
+      if (!here && (mid < lo || mid > hi)) continue;
+      const f = here || hi === lo ? 1 : (mid - from[1]) / (to[1] - from[1]);
+      const cx = from[0] + (to[0] - from[0]) * Math.max(0, Math.min(1, f));
+      const id = (w.ids || [])[+row.dataset.k], p = pinfo(id);
+      const x = Math.max(0, Math.min(1, ((here ? to[0] : cx) - r.left) / r.width));
+      if (p && p.kind === "b") { if (!(b.done || (b.done = new Set())).has(row)) sendN(id, x > 0.5 ? 1 : 0); }
+      else setT(id, x);
+      if (!(b.done || (b.done = new Set())).has(row)) { b.done.add(row); buzz(4); }
+    }
+  }
+}
+function bankUp(w, d) {
+  const b = d._bk; d._bk = null; if (!b) return;
+  b.row.classList.remove("fine");
+  if (b.how) return;
+  const p = pinfo(b.id);
+  if (p && p.kind === "b") { sendN(b.id, nv(b.id) > 0.5 ? 0 : 1); buzz(); }
+  else if (p && p.kind === "c") { const n = Math.max(2, p.steps || 2), st = Math.round(nv(b.id) * (n - 1)); sendN(b.id, ((st + 1) % n) / (n - 1)); buzz(); }
+}
+document.getElementById("sheet").addEventListener("click", e => {
+  const t = e.target.closest("[data-bdel]"); if (!t || !L || sel < 0 || !L.w[sel] || L.w[sel].type !== "bank") return;
+  L.w[sel].ids.splice(+t.dataset.bdel, 1); render(); widgetSheet(sel);
+});
+
+// ---------------- tuning a tilt while playing ----------------
+// What each axis moves, each value by hand, ZERO, how far to lean - from the PLAY
+// page itself.  On the DEFAULT design the choice is kept on this phone (the plugin's
+// own DEFAULT stays as it is); on a design of your own it is saved into it.
+let tuneSlot = -1;
+const tweakKey = () => "rk-tweak:" + ((S && S.title) || "") + ":" + (isDefault ? "DEFAULT" : (L && L.name) || "");
+function keepTweak(i) {
+  if (!L || !L.w[i]) return;
+  if (!isDefault) { save(); return; }
+  try {
+    const all = JSON.parse(localStorage.getItem(tweakKey()) || "{}"), w = L.w[i];
+    all[i] = { type: w.type, target: w.target || "", target2: w.target2 || "", target3: w.target3 || "", range: w.range || 35 };
+    localStorage.setItem(tweakKey(), JSON.stringify(all));
+  } catch (e) {}
+}
+function applyTweaks() {
+  if (!L || !isDefault) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(tweakKey()) || "{}");
+    for (const k in all) {
+      const w = L.w[+k], t = all[k]; if (!w || w.type !== t.type) continue;
+      for (const key of ["target", "target2", "target3"]) { if (t[key]) w[key] = t[key]; else delete w[key]; }
+      w.range = t.range;
+    }
+  } catch (e) {}
+}
+function tiltSheet(i) {
+  const w = L && L.w[i]; if (!w) return;
+  tuneSlot = i;
+  const ax = [["Lean left \u2013 right", "target"], ["Lean back \u2013 forward", "target2"], ["Twist \u00b7 turn it flat, like a dial", "target3"]];
+  let h = "<h3>TILT</h3>";
+  ax.forEach(([lab, key], k) => {
+    const t = w[key];
+    h += "<div class='lbl'>" + lab + "</div><div class='tgt' data-ttgt='" + k + "'><span>" + esc(t ? nameOf(t) : "nothing") + "</span><b>CHANGE</b></div>";
+    if (t) h += "<input type='range' class='tsl' min='0' max='1000' value='" + Math.round(nv(t) * 1000) + "' data-tval='" + k + "'>";
+  });
+  h += "<div class='lbl'>Zero \u00b7 the way it lies now is the middle</div><div class='grid2'>"
+     + "<div class='btn' data-tzero='keep'>Keep the sound<small>NOTHING JUMPS</small></div>"
+     + "<div class='btn' data-tzero='mid'>Back to the middle<small>ALL TO 50%</small></div></div>";
+  h += "<div class='lbl'>How far you lean for the whole range</div><div class='grid2' style='grid-template-columns:repeat(3,1fr)'>"
+     + [15, 35, 60].map(r2 => "<div class='btn" + ((w.range || 35) === r2 ? " lit" : "") + "' data-trange='" + r2 + "'>" + r2 + "&deg;</div>").join("") + "</div>";
+  h += "<div class='grid2'><div class='btn" + (motion.inv < 0 ? " lit" : "") + "' data-minv>Flip the lean</div><div class='btn' data-tsensor>Sensor report</div></div>";
+  if (isDefault) h += "<div class='row'><div class='btn' data-treset>The plugin's own choice</div></div>";
+  h += "<p>Drag on the pad to set the values by hand, armed or not: the lean carries on from where you put them.</p>";
+  h += "<div class='row'><div class='btn lit' data-close>Done</div></div>";
+  sheet(h);
+}
+document.getElementById("sheet").addEventListener("click", e => {
+  const t = e.target.closest("[data-ttgt],[data-tzero],[data-trange],[data-tsensor],[data-treset]");
+  if (!t || tuneSlot < 0 || !L || !L.w[tuneSlot]) return;
+  const w = L.w[tuneSlot];
+  if (t.dataset.ttgt !== undefined) return targetSheet(tuneSlot, +t.dataset.ttgt);
+  if (t.dataset.tzero) {
+    const mid = t.dataset.tzero === "mid";
+    if (mid) for (const k of ["target", "target2", "target3"]) if (w[k]) setT(w[k], 0.5);
+    tiltZero(w, mid); buzz(10); toast(mid ? "ZERO \u00b7 ALL TO THE MIDDLE" : "ZERO \u00b7 NOTHING MOVED");
+    return tiltSheet(tuneSlot);
+  }
+  if (t.dataset.trange) { w.range = +t.dataset.trange; if (w._armed) tiltZero(w, false); keepTweak(tuneSlot); return tiltSheet(tuneSlot); }
+  if (t.dataset.tsensor) return motionSheet();
+  if (t.dataset.treset !== undefined) { try { const all = JSON.parse(localStorage.getItem(tweakKey()) || "{}"); delete all[tuneSlot]; localStorage.setItem(tweakKey(), JSON.stringify(all)); } catch (x) {} closeSheet(); openDefault(); }
+});
+document.getElementById("sheet").addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.tval; if (k === undefined || tuneSlot < 0 || !L || !L.w[tuneSlot]) return;
+  tiltHand(L.w[tuneSlot], +k, e.target.value / 1000);
+});
+poll();
+document.addEventListener("gesturestart", e => e.preventDefault());
+</script></body></html>

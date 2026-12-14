@@ -163,7 +163,7 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
   // ---- fetching the plugin's own page ----
   function loadPage() {
     say("LOADING", ""); parts = [];
-    link.conn.send({ t: "req", id: "page", kind: "page" });
+    link.conn.send({ t: "req", id: "page", kind: "page", v: 2 });
     clearTimeout(pageTimer);
     pageTimer = setTimeout(function () { if (!pageLoaded) say("NO PAGE", "This plugin is older than this website. Update it, or use the address under its QR code.", false); }, 15000);
   }
@@ -173,9 +173,17 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
     var got = 0; for (var i = 0; i < d.n; i++) if (parts[i] !== undefined) got++;
     if (got < d.n) { say("LOADING", Math.round(100 * got / d.n) + " %"); return; }
     clearTimeout(pageTimer);
-    var html = null; try { html = JSON.parse(parts.join("")); } catch (e) {}
-    if (typeof html !== "string") { say("NO PAGE", "This plugin is older than this website. Update it, or use the address under its QR code.", false); return; }
-    show(html);
+    var got = null; try { got = JSON.parse(parts.join("")); } catch (e) {}
+    // an older plugin answers with its page alone; a newer one says which page
+    // PROTOCOL it speaks, and then this site's newest kit page for that protocol
+    // is used, so a change to the controller reaches every plugin without a rebuild
+    if (typeof got === "string") return show(got);
+    if (!got || typeof got.html !== "string") { say("NO PAGE", "This plugin is older than this website. Update it, or use the address under its QR code.", false); return; }
+    if (got.face || !got.proto) return show(got.html);
+    fetch("kit/p" + got.proto + ".html", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) { show(t && t.indexOf("RKJS") < 0 && t.length > 20000 ? t : got.html); })
+      .catch(function () { show(got.html); });
   }
 
   // ---- the stand-in the plugin's page will use as PeerJS ----
