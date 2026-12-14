@@ -48,6 +48,10 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var hashId = (location.hash.match(/peer=([A-Za-z0-9_-]+)/) || [])[1] || null;
+  // another plugin's address in the same tab (a recent one, a new scan): start over
+  window.addEventListener("hashchange", function () {
+    if (((location.hash.match(/peer=([A-Za-z0-9_-]+)/) || [])[1] || null) !== hashId) location.reload();
+  });
   var nameOf = function (id) { return (id.split("-")[0] || "plugin").toUpperCase(); };
 
   function say(t, s, spin) {
@@ -91,7 +95,6 @@ html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-app
         ? "Open one you have played before, or click the QR code next to a plugin's name and scan it."
         : "Open a plugin, click the QR code next to its name, and scan it with this phone's camera.", false);
     listRecent();
-    window.addEventListener("hashchange", function () { location.reload(); });
     return;
   }
   $("rklName").textContent = nameOf(hashId);
