@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07070F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Remote</title>
+<style>
+html,body{margin:0;height:100%;background:#07070F;color:#dcdcf0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+#rkl{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;
+     background:radial-gradient(circle at 20% 10%,#12122a 0,#07070F 60%)}
+#rklName{font:700 26px/1 -apple-system,"Helvetica Neue",sans-serif;letter-spacing:.18em}
+#rklT{font:500 11px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.28em;color:#00C4A8}
+#rklS{font:400 13px/1.5 -apple-system,sans-serif;color:rgba(220,220,240,.5);max-width:300px}
+.ring{width:44px;height:44px;border-radius:50%;border:2.5px solid rgba(255,255,255,.07);border-top-color:#00C4A8;animation:sp 1s linear infinite}
+.ring.stop{animation:none;border-top-color:rgba(255,255,255,.07)}
+@keyframes sp{to{transform:rotate(360deg)}}
+#rklList{display:flex;flex-direction:column;gap:8px;margin-top:8px;width:min(300px,100%)}
+#rklList a{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;background:#0F0F20;
+           border:1px solid rgba(255,255,255,.07);color:#dcdcf0;text-decoration:none;font:600 13px -apple-system,sans-serif;letter-spacing:.16em}
+#rklList a small{font:400 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(220,220,240,.4)}
+#rklList button{background:none;border:0;color:rgba(220,220,240,.35);font:500 10px ui-monospace,monospace;letter-spacing:.2em;padding:10px}
+</style>
+</head>
+<body>
+<div id="rkl"><div class="ring" id="rklR"></div><div id="rklName"></div><div id="rklT">CONNECTING</div><div id="rklS"></div><div id="rklList"></div></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// REMOTE KIT - the hosted LOADER.  One page for every plugin built on the kit.
+//
+// The QR code in a plugin opens  https://<this page>#peer=<plugin>-<mac>-<instance>.
+// This page only introduces the phone to the plugin (PeerJS signalling, then a
+// direct WebRTC data channel), asks the plugin for ITS OWN controller page over
+// that channel, and swaps it in.  So this file never needs a new version when a
+// plugin or the kit changes: every plugin serves the page that matches it.
+//
+// The plugin's page was written to open its own PeerJS connection when it sees
+// #peer= in the address.  We hand it ours instead, through a stand-in for the
+// PeerJS Peer class (window.Peer), so the page needs no changes and only one
+// connection is ever made.  Reconnects happen here; the page just sees a close
+// and its own retry picks up the new link.
+//
+// Everything is wrapped in a function: the plugin's page declares top-level
+// names of its own, and they must not meet ours.
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var hashId = (location.hash.match(/peer=([A-Za-z0-9_-]+)/) || [])[1] || null;
+  var nameOf = function (id) { return (id.split("-")[0] || "plugin").toUpperCase(); };
+
+  function say(t, s, spin) {
+    if (!$("rklT")) return;
+    $("rklT").textContent = t; $("rklS").textContent = s || "";
+    $("rklR").className = spin === false ? "ring stop" : "ring";
+  }
+
+  // ---- the plugins this phone has opened (kept on the phone only) ----
+  var KEY = "rk-recent";
+  function recent() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+  function remember(id, title) {
+    try {
+      var r = recent(), old = r.filter(function (x) { return x.id === id; })[0];
+      r = r.filter(function (x) { return x.id !== id; });
+      r.unshift({ id: id, name: title || (old && old.name) || nameOf(id), at: Date.now() });
+      localStorage.setItem(KEY, JSON.stringify(r.slice(0, 12)));
+    } catch (e) {}
+  }
+  function listRecent() {
+    var r = recent(), box = $("rklList"); box.innerHTML = "";
+    r.forEach(function (x) {
+      var a = document.createElement("a"); a.href = "#peer=" + x.id;
+      var d = new Date(x.at);
+      a.innerHTML = "<span></span><small></small>";
+      a.firstChild.textContent = x.name;
+      a.lastChild.textContent = d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+      a.onclick = function () { setTimeout(function () { location.reload(); }, 0); };
+      box.appendChild(a);
+    });
+    if (r.length) {
+      var b = document.createElement("button"); b.textContent = "FORGET THESE";
+      b.onclick = function () { localStorage.removeItem(KEY); listRecent(); };
+      box.appendChild(b);
+    }
+  }
+
+  if (!hashId) {
+    $("rklName").textContent = "REMOTE";
+    say("NO PLUGIN YET", recent().length
+        ? "Open one you have played before, or click the QR code next to a plugin's name and scan it."
+        : "Open a plugin, click the QR code next to its name, and scan it with this phone's camera.", false);
+    listRecent();
+    window.addEventListener("hashchange", function () { location.reload(); });
+    return;
+  }
+  $("rklName").textContent = nameOf(hashId);
+  document.title = nameOf(hashId) + " Remote";
+
+  // ---- the one real connection ----
+  var link = { peer: null, conn: null, open: false, current: null, waiters: [] };
+  var attempt = 0, tries = 0, pageLoaded = false, parts = [], pageTimer = 0;
+  var lastState = null;   // the plugin sends its state when a phone connects, then only on changes: keep it for the page
+
+  function whenOpen(f) { if (link.open) setTimeout(f, 0); else link.waiters.push(f); }
+  function opened() { var w = link.waiters; link.waiters = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }
+  function emit(ev, x) {
+    var c = link.current; if (!c || !c.h[ev]) return;
+    c.h[ev].slice().forEach(function (f) { try { f(x); } catch (e) {} });
+  }
+
+  function connect() {
+    if (!window.Peer || !window.Peer.__real) { say("OFFLINE?", "The page needs the internet once to find the plugin.", false); return; }
+    var my = ++attempt;
+    var me = new window.Peer.__real(undefined, { debug: 1 }); link.peer = me;
+    me.on("open", function () {
+      if (my !== attempt) return;
+      var c = me.connect(hashId, { serialization: "json", reliable: true });
+      c.on("open", function () {
+        if (my !== attempt) return;
+        link.conn = c; link.open = true; tries = 0; remember(hashId);
+        if (!pageLoaded) loadPage(); else { emit("open"); opened(); }
+      });
+      c.on("data", function (d) {
+        if (my !== attempt) return;
+        if (d && d.t === "state") {
+          if (!lastState && d.s && d.s.title) remember(hashId, String(d.s.title).toUpperCase());
+          lastState = d;
+        }
+        if (!pageLoaded) gotPiece(d); else emit("data", d);
+      });
+      c.on("close", function () { lost(my); });
+      c.on("error", function () { lost(my); });
+    });
+    me.on("error", function (e) {
+      if (my !== attempt) return;
+      if (!pageLoaded) {
+        if (e && e.type === "peer-unavailable") say("WAITING FOR THE PLUGIN", "Is it open, with its QR code showing? This page keeps trying.");
+        else say("CAN'T REACH IT YET", "Trying again" + (e && e.type ? " (" + e.type + ")" : "") + ".");
+      }
+      lost(my);
+    });
+    me.on("disconnected", function () { if (my === attempt && !link.open) lost(my); });
+  }
+  function lost(my) {
+    if (my !== attempt) return;
+    attempt++;
+    var wasOpen = link.open;
+    link.open = false; link.conn = null;
+    try { link.peer && link.peer.destroy(); } catch (e) {}
+    if (wasOpen && pageLoaded) emit("close");
+    tries++;
+    setTimeout(connect, Math.min(4000, 400 * tries));
+  }
+  // a phone puts the page to sleep and the network with it: come back at once
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !link.open) { tries = 0; lost(attempt); }
+  });
+
+  // ---- fetching the plugin's own page ----
+  function loadPage() {
+    say("LOADING", ""); parts = [];
+    link.conn.send({ t: "req", id: "page", kind: "page" });
+    clearTimeout(pageTimer);
+    pageTimer = setTimeout(function () { if (!pageLoaded) say("NO PAGE", "This plugin is older than this website. Update it, or use the address under its QR code.", false); }, 15000);
+  }
+  function gotPiece(d) {
+    if (!d || d.t !== "res" || d.id !== "page") return;
+    parts[d.i] = d.d;
+    var got = 0; for (var i = 0; i < d.n; i++) if (parts[i] !== undefined) got++;
+    if (got < d.n) { say("LOADING", Math.round(100 * got / d.n) + " %"); return; }
+    clearTimeout(pageTimer);
+    var html = null; try { html = JSON.parse(parts.join("")); } catch (e) {}
+    if (typeof html !== "string") { say("NO PAGE", "This plugin is older than this website. Update it, or use the address under its QR code.", false); return; }
+    show(html);
+  }
+
+  // ---- the stand-in the plugin's page will use as PeerJS ----
+  function ShimConn() { this.h = { data: [], close: [], error: [], open: [] }; }
+  Object.defineProperty(ShimConn.prototype, "open", { get: function () { return link.open && link.current === this; } });
+  ShimConn.prototype.on = function (ev, f) { (this.h[ev] || (this.h[ev] = [])).push(f); return this; };
+  ShimConn.prototype.off = function (ev, f) { if (this.h[ev]) this.h[ev] = this.h[ev].filter(function (g) { return g !== f; }); return this; };
+  ShimConn.prototype.send = function (x) { if (link.open && link.current === this && link.conn) link.conn.send(x); };
+  ShimConn.prototype.close = function () {};
+  function ShimPeer() {
+    var self = this; this.h = { open: [], error: [], close: [], disconnected: [] }; this.dead = false; this.id = "phone";
+    whenOpen(function () { if (!self.dead) self.h.open.slice().forEach(function (f) { f(self.id); }); });
+  }
+  ShimPeer.prototype.on = function (ev, f) { (this.h[ev] || (this.h[ev] = [])).push(f); return this; };
+  ShimPeer.prototype.connect = function () {
+    var c = new ShimConn(); link.current = c;
+    if (link.open) setTimeout(function () { if (link.current !== c) return; emit("open"); if (lastState) emit("data", lastState); }, 0);
+    return c;
+  };
+  ShimPeer.prototype.destroy = function () { this.dead = true; };
+  ShimPeer.prototype.disconnect = function () {};
+
+  function show(html) {
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var scripts = Array.prototype.slice.call(doc.querySelectorAll("script"));
+    scripts.forEach(function (s) { s.parentNode.removeChild(s); });
+    var real = window.Peer.__real;
+    window.Peer = ShimPeer; window.Peer.__real = real;
+    window.__rkLoader = { reconnect: function () { tries = 0; lost(attempt); } };
+    if (doc.title) document.title = doc.title;
+    Array.prototype.slice.call(document.head.querySelectorAll("style")).forEach(function (s) { s.parentNode.removeChild(s); });
+    Array.prototype.slice.call(doc.head.children).forEach(function (n) {
+      if (n.tagName === "STYLE" || n.tagName === "LINK") document.head.appendChild(document.importNode(n, true));
+    });
+    Array.prototype.slice.call(doc.body.attributes).forEach(function (a) { document.body.setAttribute(a.name, a.value); });
+    document.body.innerHTML = doc.body.innerHTML;
+    pageLoaded = true;
+    scripts.forEach(function (s) {
+      var n = document.createElement("script");
+      if (s.src) { n.src = s.src; n.async = false; } else n.textContent = s.textContent;
+      document.body.appendChild(n);
+    });
+  }
+
+  if (window.Peer) window.Peer.__real = window.Peer;
+  connect();
+})();
+</script>
+</body>
+</html>
