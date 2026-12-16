@@ -374,6 +374,7 @@ function renderPages() {
   bar.classList.toggle("show", !!names && names.length > 1);
   if (!names || names.length < 2) { bar.innerHTML = ""; return; }
   bar.innerHTML = names.map((n, i) => "<div class='pg" + (i === page ? " on" : "") + "' data-pg='" + i + "'>" + esc(n) + "</div>").join("");
+  const cur = bar.querySelector(".pg.on"); if (cur) bar.scrollLeft = cur.offsetLeft - bar.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2;
 }
 document.getElementById("pages").addEventListener("click", e => {
   const t = e.target.closest("[data-pg]"); if (!t) return;
@@ -746,7 +747,7 @@ function sized(cv) {
 function drawKnob(cv, v, col, bip) {
   const [g, r] = sized(cv);
   const R = Math.max(8, Math.min(r.width, r.height) / 2 - 10), cx = r.width / 2, cy = r.height / 2 + 4;
-  const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, av = a0 + (a1 - a0) * v, am = bip ? (a0 + a1) / 2 : a0;
+  const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, av = a0 + (a1 - a0) * v, am = bip === false ? a0 : a0 + (a1 - a0) * bip;
   g.lineCap = "round"; g.lineWidth = Math.max(3, R * 0.09);
   g.beginPath(); g.arc(cx, cy, R, a0, a1); g.strokeStyle = "rgba(255,255,255,.08)"; g.stroke();
   g.beginPath(); g.arc(cx, cy, R, Math.min(am, av), Math.max(am, av)); g.strokeStyle = col; g.stroke();
@@ -1205,6 +1206,8 @@ function padXY(e, d, p, top) {
 }
 
 const bipolar = id => { if (isMac(id)) return false; const p = pinfo(id); return !!(p && p.bi); };
+// where zero is: -24..+12 has it two thirds of the way along, not in the middle
+const zeroAt = p => !p ? 0.5 : p.mid !== undefined ? p.mid : p.def !== undefined ? p.def : 0.5;
 let frameT = 0;
 function frame() {
   motion.shock *= 0.86;
@@ -1217,7 +1220,7 @@ function frame() {
   if (L) box.querySelectorAll(".w").forEach(d => {
     const w = L.w[+d.dataset.i]; if (!w) return;
     const col = COLS[w.color || 0], cv = d.querySelector("canvas"), vl = d.querySelector(".val");
-    if (w.type === "knob" && cv) { drawKnob(cv, nv(w.target), col, bipolar(w.target)); vl.textContent = txt(w.target); }
+    if (w.type === "knob" && cv) { drawKnob(cv, nv(w.target), col, bipolar(w.target) && zeroAt(pinfo(w.target))); vl.textContent = txt(w.target); }
     else if (w.type === "fader" && cv) { drawFader(cv, nv(w.target), col, w.h >= w.w); vl.textContent = txt(w.target); }
     else if (w.type === "xy" && cv) { drawXY(cv, nv(w.target), w.target2 ? nv(w.target2) : 0.5, col); vl.textContent = txt2(w.target, w.target2); }
     else if (w.type === "tilt" && cv) {
@@ -1304,7 +1307,7 @@ function frame() {
       d.querySelectorAll(".br").forEach(row => {
         const id = (w.ids || [])[+row.dataset.k]; if (!id) return;
         const v = nv(id), p = pinfo(id), bi = bipolar(id), isB = !!(p && p.kind === "b");
-        const l0 = bi ? Math.min(v, 0.5) : 0, w0 = isB ? (v > 0.5 ? 1 : 0) : bi ? Math.abs(v - 0.5) : v;
+        const m0 = zeroAt(p), l0 = bi ? Math.min(v, m0) : 0, w0 = isB ? (v > 0.5 ? 1 : 0) : bi ? Math.abs(v - m0) : v;
         const key = l0.toFixed(3) + "/" + w0.toFixed(3);
         if (row._k !== key) { row._k = key; const f = row.firstChild; f.style.left = (l0 * 100) + "%"; f.style.width = (w0 * 100) + "%"; row.style.setProperty("--x", "calc(" + (v * 100) + "% - " + (v * 2) + "px)"); }
         row.classList.toggle("isb", isB); row.classList.toggle("on", isB && v > 0.5);
